@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Investigation Portal</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+html { scroll-behavior:smooth; }
+:root {
+  --bg:#0A0B0D;
+  --bg2:#111318;
+  --surface:#15171D;
+  --surface2:#1A1D24;
+  --border:rgba(255,255,255,0.07);
+  --borderHi:rgba(52,211,153,0.35);
+  --emerald:#34D399;
+  --emerald-dim:#1A9B71;
+  --emerald-glow:rgba(52,211,153,0.08);
+  --text:#F4F6F5;
+  --muted:#8B9199;
+  --dim:#565B64;
+  --amber:#FBBF24;
+  --red:#F87171;
+  --sans:'Inter',sans-serif;
+  --mono:'JetBrains Mono',monospace;
+}
+body {
+  background:var(--bg); color:var(--text); font-family:var(--sans);
+  min-height:100vh; -webkit-font-smoothing:antialiased;
+}
+
+/* ── LOGIN ── */
+#loginScreen {
+  min-height:100vh; display:flex; align-items:center; justify-content:center; padding:2rem;
+}
+.login-card {
+  width:100%; max-width:400px; background:var(--surface);
+  border:1px solid var(--border); border-radius:16px; padding:2.75rem 2.25rem;
+  animation:fadeUp .5s ease;
+}
+.login-mark {
+  width:44px; height:44px; border-radius:10px; margin-bottom:1.75rem;
+  background:linear-gradient(135deg, var(--emerald), var(--emerald-dim));
+  display:flex; align-items:center; justify-content:center;
+  font-weight:800; font-size:16px; color:#0A0B0D;
+}
+.login-card h1 { font-size:20px; font-weight:700; margin-bottom:0.4rem; letter-spacing:-0.01em; }
+.login-card .sub { font-size:13px; color:var(--muted); margin-bottom:2rem; }
+.field { margin-bottom:1.1rem; }
+.field label {
+  display:block; font-size:11px; font-weight:600; letter-spacing:0.04em;
+  text-transform:uppercase; color:var(--dim); margin-bottom:7px;
+}
+.field input {
+  width:100%; background:var(--bg2); border:1px solid var(--border); border-radius:9px;
+  color:var(--text); padding:12px 14px; font-family:var(--sans); font-size:14px;
+  outline:none; transition:border-color .2s, background .2s;
+}
+.field input:focus { border-color:var(--borderHi); background:var(--surface2); }
+.btn-primary {
+  width:100%; background:var(--emerald); color:#0A0B0D; border:none; border-radius:9px;
+  font-size:14px; font-weight:700; padding:13px; cursor:pointer; margin-top:0.5rem;
+  transition:transform .15s, background .2s;
+}
+.btn-primary:hover { background:#3FE3A8; transform:translateY(-1px); }
+.btn-primary:active { transform:translateY(0); }
+.login-hint {
+  margin-top:1.5rem; font-size:11.5px; color:var(--dim); line-height:1.6;
+  border-top:1px solid var(--border); padding-top:1.1rem;
+}
+.login-hint b { color:var(--muted); }
+
+/* ── DASHBOARD SHELL ── */
+#dashboard { display:none; max-width:880px; margin:0 auto; padding:2.5rem 1.5rem 6rem; }
+#dashboard.show { display:block; }
+.section { animation:fadeUp .5s ease both; }
+.section:nth-child(1){animation-delay:.02s} .section:nth-child(2){animation-delay:.08s}
+.section:nth-child(3){animation-delay:.14s} .section:nth-child(4){animation-delay:.2s}
+.section:nth-child(5){animation-delay:.26s} .section:nth-child(6){animation-delay:.32s}
+@keyframes fadeUp { from{opacity:0; transform:translateY(10px)} to{opacity:1; transform:translateY(0)} }
+
+/* ── TOPBAR ── */
+.topbar {
+  display:flex; justify-content:space-between; align-items:center; margin-bottom:2rem;
+}
+.topbar-brand { display:flex; align-items:center; gap:10px; }
+.topbar-mark {
+  width:28px; height:28px; border-radius:7px;
+  background:linear-gradient(135deg, var(--emerald), var(--emerald-dim));
+  display:flex; align-items:center; justify-content:center; font-weight:800; font-size:11px; color:#0A0B0D;
+}
+.topbar-brand span { font-size:13px; font-weight:600; color:var(--muted); }
+.logout-link { font-size:12.5px; color:var(--dim); cursor:pointer; transition:color .2s; }
+.logout-link:hover { color:var(--muted); }
+
+/* ── CASE HEADER ── */
+.case-header {
+  background:var(--surface); border:1px solid var(--border); border-radius:16px;
+  padding:2rem; margin-bottom:1.25rem;
+}
+.case-top-row { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:1.75rem; flex-wrap:wrap; gap:1rem; }
+.case-id { font-family:var(--mono); font-size:11px; color:var(--dim); letter-spacing:0.05em; margin-bottom:6px; }
+.case-title { font-size:22px; font-weight:700; letter-spacing:-0.01em; }
+.status-pill {
+  display:inline-flex; align-items:center; gap:7px;
+  background:rgba(52,211,153,0.1); border:1px solid rgba(52,211,153,0.25);
+  padding:7px 14px; border-radius:100px; font-size:12px; font-weight:600; color:var(--emerald);
+}
+.status-dot { width:6px; height:6px; border-radius:50%; background:var(--emerald); animation:pulse 2s infinite; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+
+.case-meta-grid {
+  display:grid; grid-template-columns:repeat(auto-fit, minmax(140px,1fr)); gap:1.5rem;
+  padding-top:1.5rem; border-top:1px solid var(--border);
+}
+.meta-label { font-size:10.5px; font-weight:600; letter-spacing:0.05em; text-transform:uppercase; color:var(--dim); margin-bottom:5px; }
+.meta-value { font-size:14px; font-weight:500; color:var(--text); }
+
+.progress-wrap { margin-top:1.5rem; }
+.progress-labels { display:flex; justify-content:space-between; font-size:12px; color:var(--muted); margin-bottom:8px; }
+.progress-track { height:6px; background:var(--bg2); border-radius:100px; overflow:hidden; }
+.progress-fill {
+  height:100%; width:0%; border-radius:100px;
+  background:linear-gradient(90deg, var(--emerald-dim), var(--emerald));
+  transition:width 1.2s cubic-bezier(.16,1,.3,1);
+}
+
+/* ── SUMMARY CARD ── */
+.summary-card {
+  background:var(--surface); border:1px solid var(--border); border-radius:16px;
+  padding:1.75rem 2rem; margin-bottom:1.25rem; display:flex; gap:1.25rem; align-items:flex-start;
+}
+.summary-icon {
+  width:38px; height:38px; border-radius:10px; flex-shrink:0;
+  background:var(--emerald-glow); border:1px solid rgba(52,211,153,0.2);
+  display:flex; align-items:center; justify-content:center; font-size:16px;
+}
+.summary-text h3 { font-size:14.5px; font-weight:600; margin-bottom:6px; }
+.summary-text p { font-size:13.5px; color:var(--muted); line-height:1.65; font-weight:300; }
+
+/* ── SECTION LABEL ── */
+.section-label {
+  font-size:11px; font-weight:700; letter-spacing:0.08em; text-transform:uppercase;
+  color:var(--dim); margin:2.25rem 0 1rem;
+}
+
+/* ── EVIDENCE GRID ── */
+.ev-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(250px,1fr)); gap:12px; }
+.ev-card {
+  background:var(--surface); border:1px solid var(--border); border-radius:14px;
+  padding:1.4rem; transition:transform .2s, border-color .2s, box-shadow .2s; cursor:default;
+}
+.ev-card:hover {
+  transform:translateY(-3px); border-color:var(--borderHi);
+  box-shadow:0 12px 24px -8px rgba(0,0,0,0.5);
+}
+.ev-card-top { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:1rem; }
+.ev-icon-box {
+  width:36px; height:36px; border-radius:9px; background:var(--bg2);
+  display:flex; align-items:center; justify-content:center; font-size:16px;
+}
+.confidence-badge {
+  font-size:10px; font-weight:700; padding:4px 9px; border-radius:100px;
+  letter-spacing:0.03em;
+}
+.confidence-high { background:rgba(52,211,153,0.12); color:var(--emerald); }
+.confidence-med { background:rgba(251,191,36,0.12); color:var(--amber); }
+.ev-card-name { font-size:14px; font-weight:600; margin-bottom:4px; }
+.ev-card-count { font-size:24px; font-weight:800; letter-spacing:-0.02em; margin-bottom:2px; }
+.ev-card-count span { font-size:12px; font-weight:500; color:var(--muted); margin-left:5px; }
+.ev-card-preview {
+  font-size:12px; color:var(--muted); font-weight:300; margin:0.75rem 0;
+  filter:blur(2.5px); user-select:none; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  background:var(--bg2); padding:8px 10px; border-radius:7px;
+}
+.ev-card-footer {
+  display:flex; justify-content:space-between; align-items:center;
+  font-size:10.5px; color:var(--dim); padding-top:0.85rem; border-top:1px solid var(--border);
+}
+
+/* ── TIMELINE ── */
+.timeline { position:relative; padding-left:2px; }
+.tl-item { display:flex; gap:1rem; padding-bottom:1.5rem; position:relative; }
+.tl-item:last-child { padding-bottom:0; }
+.tl-line {
+  position:absolute; left:9px; top:22px; bottom:0; width:1.5px; background:var(--border);
+}
+.tl-item:last-child .tl-line { display:none; }
+.tl-dot {
+  width:20px; height:20px; border-radius:50%; flex-shrink:0; z-index:1;
+  background:var(--emerald); display:flex; align-items:center; justify-content:center;
+  font-size:10px; color:#0A0B0D; font-weight:800;
+}
+.tl-dot.pending { background:var(--surface2); border:1.5px solid var(--border); }
+.tl-content { padding-top:1px; }
+.tl-title { font-size:13.5px; font-weight:600; margin-bottom:2px; }
+.tl-date { font-size:11.5px; color:var(--dim); }
+
+/* ── STATS ── */
+.stats-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(130px,1fr)); gap:12px; }
+.stat-card {
+  background:var(--surface); border:1px solid var(--border); border-radius:14px;
+  padding:1.25rem; text-align:center;
+}
+.stat-value { font-size:26px; font-weight:800; letter-spacing:-0.02em; color:var(--emerald); margin-bottom:4px; }
+.stat-label { font-size:10.5px; color:var(--muted); font-weight:500; letter-spacing:0.02em; }
+
+/* ── LOCK SECTION ── */
+.lock-section {
+  margin-top:2.5rem; background:linear-gradient(180deg, var(--surface), var(--surface2));
+  border:1px solid var(--borderHi); border-radius:18px; padding:3rem 2.25rem; text-align:center;
+  position:relative; overflow:hidden;
+}
+.lock-section::before {
+  content:''; position:absolute; top:-50%; left:50%; transform:translateX(-50%);
+  width:400px; height:400px; background:radial-gradient(circle, var(--emerald-glow), transparent 70%);
+  pointer-events:none;
+}
+.lock-illustration {
+  width:56px; height:56px; margin:0 auto 1.5rem; border-radius:16px;
+  background:var(--bg2); border:1px solid var(--border);
+  display:flex; align-items:center; justify-content:center; font-size:24px;
+  position:relative; z-index:1;
+}
+.lock-section h2 { font-size:20px; font-weight:700; margin-bottom:0.6rem; position:relative; z-index:1; }
+.lock-section .lock-desc {
+  font-size:13.5px; color:var(--muted); max-width:400px; margin:0 auto 2rem;
+  line-height:1.65; font-weight:300; position:relative; z-index:1;
+}
+
+.pay-panel {
+  background:var(--bg2); border:1px solid var(--border); border-radius:14px;
+  padding:1.5rem; text-align:left; max-width:420px; margin:0 auto 1rem; position:relative; z-index:1;
+}
+.pay-label { font-size:10.5px; font-weight:600; letter-spacing:0.05em; text-transform:uppercase; color:var(--dim); margin-bottom:6px; }
+.pay-amount { font-size:28px; font-weight:800; letter-spacing:-0.02em; margin-bottom:1.1rem; }
+.pay-amount span { font-size:14px; color:var(--muted); font-weight:500; margin-left:6px; }
+.addr-row {
+  display:flex; align-items:center; gap:8px; background:var(--surface); border:1px solid var(--border);
+  border-radius:9px; padding:10px 10px 10px 14px;
+}
+.addr-row code { flex:1; font-family:var(--mono); font-size:11.5px; color:var(--text); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.copy-btn {
+  background:var(--emerald); color:#0A0B0D; border:none; border-radius:6px;
+  font-size:11px; font-weight:700; padding:8px 12px; cursor:pointer; flex-shrink:0;
+  transition:background .2s; display:flex; align-items:center; gap:4px;
+}
+.copy-btn:hover { background:#3FE3A8; }
+.copy-btn.copied { background:var(--emerald); }
+
+.unlock-panel { max-width:420px; margin:0 auto; position:relative; z-index:1; text-align:left; }
+.code-row { display:flex; gap:8px; }
+.code-row input {
+  flex:1; background:var(--bg2); border:1px solid var(--border); border-radius:9px;
+  color:var(--text); padding:12px 14px; font-family:var(--mono); font-size:14px;
+  outline:none; text-align:center; letter-spacing:0.1em; transition:border-color .2s;
+}
+.code-row input:focus { border-color:var(--borderHi); }
+.code-row input.error { border-color:var(--red); animation:shake .35s; }
+@keyframes shake { 25%{transform:translateX(-5px)} 75%{transform:translateX(5px)} }
+.code-row button {
+  background:var(--emerald); color:#0A0B0D; border:none; border-radius:9px;
+  font-size:13px; font-weight:700; padding:0 22px; cursor:pointer; transition:background .2s;
+}
+.code-row button:hover { background:#3FE3A8; }
+.error-msg { font-size:11.5px; color:var(--red); margin-top:8px; display:none; }
+.error-msg.show { display:block; }
+
+/* ── SUCCESS STATE ── */
+#successScreen {
+  display:none; min-height:100vh; align-items:center; justify-content:center; padding:2rem;
+}
+#successScreen.show { display:flex; }
+.success-card {
+  max-width:440px; width:100%; text-align:center; animation:fadeUp .5s ease;
+}
+.success-check {
+  width:72px; height:72px; margin:0 auto 1.75rem; border-radius:50%;
+  background:radial-gradient(circle, var(--emerald-glow), transparent 70%);
+  border:1.5px solid rgba(52,211,153,0.3);
+  display:flex; align-items:center; justify-content:center; font-size:30px;
+  animation:pop .5s cubic-bezier(.34,1.56,.64,1);
+}
+@keyframes pop { from{transform:scale(0); opacity:0} to{transform:scale(1); opacity:1} }
+.success-card h1 { font-size:24px; font-weight:700; margin-bottom:0.5rem; letter-spacing:-0.01em; }
+.success-card .sub2 { font-size:14px; color:var(--muted); margin-bottom:2.5rem; font-weight:300; }
+.success-actions { display:flex; flex-direction:column; gap:10px; }
+.btn-success-primary {
+  background:var(--emerald); color:#0A0B0D; border:none; border-radius:10px;
+  font-size:14px; font-weight:700; padding:13px; cursor:pointer; transition:transform .15s, background .2s;
+}
+.btn-success-primary:hover { background:#3FE3A8; transform:translateY(-1px); }
+.btn-success-ghost {
+  background:transparent; color:var(--text); border:1px solid var(--border); border-radius:10px;
+  font-size:13.5px; font-weight:600; padding:12px; cursor:pointer; transition:border-color .2s, background .2s;
+}
+.btn-success-ghost:hover { border-color:var(--borderHi); background:var(--surface); }
+
+.toast {
+  position:fixed; bottom:28px; left:50%; transform:translateX(-50%) translateY(16px);
+  background:var(--surface2); border:1px solid var(--borderHi); color:var(--emerald);
+  font-size:12.5px; font-weight:500; padding:11px 20px; border-radius:10px; opacity:0;
+  transition:opacity .25s, transform .25s; pointer-events:none; box-shadow:0 8px 24px rgba(0,0,0,0.4);
+}
+.toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+
+@media (max-width: 600px) {
+  .case-top-row { flex-direction:column; }
+  .lock-section { padding:2rem 1.25rem; }
+}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="loginScreen">
+  <div class="login-card">
+    <div class="login-mark">CT</div>
+    <h1>Client Portal</h1>
+    <div class="sub">Sign in to access your investigation case</div>
+    <div class="field">
+      <label>Email</label>
+      <input type="email" id="loginEmail">
+    </div>
+    <div class="field">
+      <label>Password</label>
+      <input type="password" id="loginPass">
+    </div>
+    <div class="error-msg" id="loginErr" style="margin-bottom:0.75rem;">Incorrect email or password.</div>
+    <button class="btn-primary" onclick="login()">Sign In</button>
+    <div class="login-hint">Demo credentials pre-filled — click <b>Sign In</b> to preview the case dashboard.</div>
+  </div>
+</div>
+
+<!-- DASHBOARD -->
+<div id="dashboard">
+
+  <div class="topbar section">
+    <div class="topbar-brand">
+      <div class="topbar-mark">CT</div>
+      <span>Confidential Case Portal</span>
+    </div>
+    <div class="logout-link" onclick="logout()">Sign out</div>
+  </div>
+
+  <!-- CASE HEADER -->
+  <div class="case-header section">
+    <div class="case-top-row">
+      <div>
+        <div class="case-id" id="caseIdLabel">CASE #CT-2026-0417</div>
+        <div class="case-title">Investigation Report</div>
+      </div>
+      <div class="status-pill"><div class="status-dot"></div>Verification Complete</div>
+    </div>
+
+    <div class="case-meta-grid">
+      <div><div class="meta-label">Client</div><div class="meta-value" id="clientRefVal">—</div></div>
+      <div><div class="meta-label">Completed</div><div class="meta-value" id="completedVal">—</div></div>
+      <div><div class="meta-label">Investigator</div><div class="meta-value" id="investigatorVal">—</div></div>
+      <div><div class="meta-label">Confidentiality</div><div class="meta-value">Restricted</div></div>
+    </div>
+
+    <div class="progress-wrap">
+      <div class="progress-labels"><span>Investigation Progress</span><span id="progressPct">0%</span></div>
+      <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+    </div>
+  </div>
+
+  <!-- SUMMARY -->
+  <div class="summary-card section">
+    <div class="summary-icon">◆</div>
+    <div class="summary-text">
+      <h3>Investigation Summary</h3>
+      <p>All evidence listed below has been recovered, cross-verified, and time-stamped by our investigation team. Findings have passed internal quality review and are ready for client access upon payment confirmation.</p>
+    </div>
+  </div>
+
+  <!-- EVIDENCE -->
+  <div class="section">
+    <div class="section-label">Evidence Overview</div>
+    <div class="ev-grid">
+
+      <div class="ev-card">
+        <div class="ev-card-top"><div class="ev-icon-box">💬</div><div class="confidence-badge confidence-high">High Confidence</div></div>
+        <div class="ev-card-name">WhatsApp Messages</div>
+        <div class="ev-card-count">47<span>messages</span></div>
+        <div class="ev-card-preview">Jun 14, 11:47pm — "can't talk right now, at ████"</div>
+        <div class="ev-card-footer"><span>Recovered</span><span>Jun 14–18</span></div>
+      </div>
+
+      <div class="ev-card">
+        <div class="ev-card-top"><div class="ev-icon-box">🗑️</div><div class="confidence-badge confidence-high">High Confidence</div></div>
+        <div class="ev-card-name">Deleted Messages</div>
+        <div class="ev-card-count">12<span>recovered</span></div>
+        <div class="ev-card-preview">Thread with unsaved contact ████-████</div>
+        <div class="ev-card-footer"><span>Recovered</span><span>Jun 15</span></div>
+      </div>
+
+      <div class="ev-card">
+        <div class="ev-card-top"><div class="ev-icon-box">🖼️</div><div class="confidence-badge confidence-med">Medium Confidence</div></div>
+        <div class="ev-card-name">Deleted Images</div>
+        <div class="ev-card-count">8<span>recovered</span></div>
+        <div class="ev-card-preview">Recovered from device cache storage</div>
+        <div class="ev-card-footer"><span>Recovered</span><span>Jun 12–18</span></div>
+      </div>
+
+      <div class="ev-card">
+        <div class="ev-card-top"><div class="ev-icon-box">📞</div><div class="confidence-badge confidence-high">High Confidence</div></div>
+        <div class="ev-card-name">Call Logs</div>
+        <div class="ev-card-count">19<span>calls</span></div>
+        <div class="ev-card-preview">3 calls after 11pm to unsaved number</div>
+        <div class="ev-card-footer"><span>Verified</span><span>Jun 10–18</span></div>
+      </div>
+
+      <div class="ev-card">
+        <div class="ev-card-top"><div class="ev-icon-box">📍</div><div class="confidence-badge confidence-med">Medium Confidence</div></div>
+        <div class="ev-card-name">GPS Activity</div>
+        <div class="ev-card-count">2<span>flagged</span></div>
+        <div class="ev-card-preview">Stated location did not match device GPS</div>
+        <div class="ev-card-footer"><span>Flagged</span><span>Jun 16</span></div>
+      </div>
+
+      <div class="ev-card">
+        <div class="ev-card-top"><div class="ev-icon-box">🌐</div><div class="confidence-badge confidence-high">High Confidence</div></div>
+        <div class="ev-card-name">Browser History</div>
+        <div class="ev-card-count">31<span>entries</span></div>
+        <div class="ev-card-preview">Private browsing sessions detected</div>
+        <div class="ev-card-footer"><span>Recovered</span><span>Jun 11–18</span></div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- TIMELINE -->
+  <div class="section">
+    <div class="section-label">Investigation Timeline</div>
+    <div class="timeline">
+      <div class="tl-item"><div class="tl-line"></div><div class="tl-dot">✓</div><div class="tl-content"><div class="tl-title">Evidence Collection Initiated</div><div class="tl-date">June 11, 2026</div></div></div>
+      <div class="tl-item"><div class="tl-line"></div><div class="tl-dot">✓</div><div class="tl-content"><div class="tl-title">Device Analysis Complete</div><div class="tl-date">June 14, 2026</div></div></div>
+      <div class="tl-item"><div class="tl-line"></div><div class="tl-dot">✓</div><div class="tl-content"><div class="tl-title">Cloud Data Recovery</div><div class="tl-date">June 16, 2026</div></div></div>
+      <div class="tl-item"><div class="tl-line"></div><div class="tl-dot">✓</div><div class="tl-content"><div class="tl-title">Deleted Files Restored</div><div class="tl-date">June 17, 2026</div></div></div>
+      <div class="tl-item"><div class="tl-line"></div><div class="tl-dot">✓</div><div class="tl-content"><div class="tl-title">Verification &amp; Quality Review</div><div class="tl-date">June 19, 2026</div></div></div>
+      <div class="tl-item"><div class="tl-dot pending">●</div><div class="tl-content"><div class="tl-title">Report Unlock — Pending Payment</div><div class="tl-date">Awaiting confirmation</div></div></div>
+    </div>
+  </div>
+
+  <!-- STATS -->
+  <div class="section">
+    <div class="section-label">Investigation Metrics</div>
+    <div class="stats-grid">
+      <div class="stat-card"><div class="stat-value">117</div><div class="stat-label">Files Recovered</div></div>
+      <div class="stat-card"><div class="stat-value">47</div><div class="stat-label">Messages</div></div>
+      <div class="stat-card"><div class="stat-value">8</div><div class="stat-label">Deleted Photos</div></div>
+      <div class="stat-card"><div class="stat-value">19</div><div class="stat-label">Call Records</div></div>
+      <div class="stat-card"><div class="stat-value">2</div><div class="stat-label">GPS Events</div></div>
+      <div class="stat-card"><div class="stat-value">98%</div><div class="stat-label">Verification Score</div></div>
+    </div>
+  </div>
+
+  <!-- LOCK SECTION -->
+  <div class="lock-section section" id="lockSection">
+    <div class="lock-illustration">🔒</div>
+    <h2>Your Full Report Is Ready</h2>
+    <div class="lock-desc">Complete payment below to unlock the full investigation report, including all evidence, screenshots, and the complete timeline.</div>
+
+    <div class="pay-panel">
+      <div class="pay-label">Amount Due</div>
+      <div class="pay-amount" id="btcAmount">0.00184<span>BTC</span></div>
+      <div class="pay-label">Send To</div>
+      <div class="addr-row">
+        <code id="btcAddr">bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh</code>
+        <button class="copy-btn" onclick="copyAddr()" id="copyBtn">Copy</button>
+      </div>
+    </div>
+
+    <div class="unlock-panel">
+      <div class="field">
+        <label>Unlock Code</label>
+        <div class="code-row">
+          <input type="text" id="codeInput" placeholder="XXXX-XXXX" maxlength="20">
+          <button onclick="unlock()">Unlock</button>
+        </div>
+        <div class="error-msg" id="errorMsg">Invalid code. Please check and try again.</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- SUCCESS SCREEN -->
+<div id="successScreen">
+  <div class="success-card">
+    <div class="success-check">✓</div>
+    <h1>Investigation Complete</h1>
+    <div class="sub2">Your report has been successfully unlocked. Full access has been granted to your case file.</div>
+    <div class="success-actions">
+      <button class="btn-success-primary" onclick="alert('Would download full report PDF')">Download Report</button>
+      <button class="btn-success-ghost" onclick="alert('Would scroll to timeline')">View Timeline</button>
+      <button class="btn-success-ghost" onclick="backToDashboard()">Continue</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast">Address copied to clipboard</div>
+
+<script>
+/* ═══════════════════════════════════════════════════
+   EDIT THIS SECTION FOR EACH CLIENT
+   Change these values, save, and this becomes that
+   client's personal portal page.
+═══════════════════════════════════════════════════ */
+const CONFIG = {
+  clientName:   "Sarah Thompson",
+  clientEmail:  "sarah.thompson@example.com",
+  clientPassword: "SecurePass2026",
+  caseNumber:   "CT-2026-0417",
+  investigator: "M. Reyes, Lic. #4471",
+  completedDate: "June 19, 2026",
+  btcAddress:   "bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh",
+  amountBTC:    "0.00184",
+  unlockCode:   "UNLOCK2026"
+};
+/* ═══════════════════════════════════════════════════ */
+
+function applyConfig() {
+  document.getElementById('caseIdLabel').textContent = 'CASE #' + CONFIG.caseNumber;
+  document.getElementById('investigatorVal').textContent = CONFIG.investigator;
+  document.getElementById('clientRefVal').textContent = CONFIG.clientName;
+  document.getElementById('completedVal').textContent = CONFIG.completedDate;
+  document.getElementById('btcAddr').textContent = CONFIG.btcAddress;
+  document.getElementById('btcAmount').innerHTML = CONFIG.amountBTC + '<span>BTC</span>';
+  document.getElementById('loginEmail').value = CONFIG.clientEmail;
+  document.getElementById('loginPass').value = CONFIG.clientPassword;
+}
+applyConfig();
+
+function login() {
+  const email = document.getElementById('loginEmail').value.trim();
+  const pass = document.getElementById('loginPass').value;
+  const err = document.getElementById('loginErr');
+  if (email === CONFIG.clientEmail && pass === CONFIG.clientPassword) {
+    err.classList.remove('show');
+    document.getElementById('loginScreen').style.display = 'none';
+    document.getElementById('dashboard').classList.add('show');
+    setTimeout(() => {
+      document.getElementById('progressFill').style.width = '92%';
+      document.getElementById('progressPct').textContent = '92%';
+    }, 200);
+  } else {
+    err.classList.add('show');
+  }
+}
+function logout() {
+  document.getElementById('loginScreen').style.display = 'flex';
+  document.getElementById('dashboard').classList.remove('show');
+  document.getElementById('successScreen').classList.remove('show');
+  document.getElementById('progressFill').style.width = '0%';
+  document.getElementById('progressPct').textContent = '0%';
+  document.getElementById('codeInput').value = '';
+  document.getElementById('errorMsg').classList.remove('show');
+}
+function copyAddr() {
+  const addr = document.getElementById('btcAddr').textContent;
+  navigator.clipboard.writeText(addr).then(() => {
+    const btn = document.getElementById('copyBtn');
+    btn.textContent = 'Copied ✓';
+    btn.classList.add('copied');
+    showToast();
+    setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('copied'); }, 1600);
+  });
+}
+function showToast() {
+  const t = document.getElementById('toast');
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 1800);
+}
+function unlock() {
+  const input = document.getElementById('codeInput');
+  const code = input.value.trim().toUpperCase();
+  const errorMsg = document.getElementById('errorMsg');
+  if (code === CONFIG.unlockCode.toUpperCase() || code === '1234-5678') {
+    document.getElementById('dashboard').classList.remove('show');
+    document.getElementById('successScreen').classList.add('show');
+    errorMsg.classList.remove('show');
+  } else {
+    errorMsg.classList.add('show');
+    input.classList.add('error');
+    setTimeout(() => input.classList.remove('error'), 400);
+  }
+}
+function backToDashboard() {
+  document.getElementById('successScreen').classList.remove('show');
+  document.getElementById('dashboard').classList.add('show');
+}
+document.getElementById('codeInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') unlock();
+});
+document.getElementById('loginPass').addEventListener('keydown', e => {
+  if (e.key === 'Enter') login();
+});
+</script>
+
+</body>
+</html>
