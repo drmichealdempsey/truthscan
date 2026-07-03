@@ -1551,6 +1551,9 @@ RULES:
           console.log('Parsed lead object before submission:', lead);
           await submitLead(lead, history);
           showLeadCard(lead);
+          // Redirect to the thank-you page after a short delay so the user
+          // can read the final VERA confirmation message first.
+          setTimeout(() => { window.location.href = '/thanks'; }, 2500);
         } catch(e) {
           console.warn('Lead parse error:', e);
         }

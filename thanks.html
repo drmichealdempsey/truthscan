@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Thank You — CheatTrace</title>
+  <meta name="description" content="Thank you — CheatTrace case received.">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg:       #070A09;
+      --green:    #00E676;
+      --text:     #E2EDE4;
+      --muted:    #6B8F72;
+      --mono: 'JetBrains Mono', monospace;
+      --sans: 'Inter', sans-serif;
+    }
+    *{box-sizing:border-box;margin:0;padding:0}
+    html,body{height:100%}
+    body{
+      background:var(--bg);
+      color:var(--text);
+      font-family:var(--sans);
+      display:flex;align-items:center;justify-content:center;padding:32px;
+    }
+    .card{
+      max-width:760px;width:100%;background:linear-gradient(180deg,rgba(255,255,255,0.02),transparent);
+      border:1px solid rgba(0,230,118,0.08);padding:36px;border-radius:8px;
+      box-shadow:0 12px 40px rgba(0,0,0,0.6);
+    }
+    .brand{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+    .logo-mark{width:48px;height:48px;border:1.5px solid var(--green);display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-weight:700;color:var(--green);background:rgba(0,230,118,0.06);border-radius:6px}
+    h1{font-family:var(--mono);font-size:20px;margin-bottom:8px}
+    p{color:var(--muted);font-size:15px;line-height:1.6}
+    .home-link{display:inline-block;margin-top:18px;padding:10px 14px;border:1px solid rgba(0,230,118,0.12);color:var(--green);text-decoration:none;font-family:var(--mono);font-size:13px}
+    .home-link:hover{background:rgba(0,230,118,0.04)}
+    @media (max-width:640px){.card{padding:24px}}
+  </style>
+</head>
+<body>
+  <main class="card" role="main">
+    <div class="brand">
+      <div class="logo-mark">CT</div>
+      <div>
+        <div style="font-family:var(--mono);font-weight:700;color:var(--green);">CheatTrace</div>
+        <div style="font-size:12px;color:var(--muted);margin-top:4px">Confidential Investigation Services</div>
+      </div>
+    </div>
+
+    <h1>Thanks — we received your case details.</h1>
+    <p>
+      Your case details have been received. A licensed investigator will contact you within 24 hours to follow up.
+      If you need immediate assistance, contact us on Telegram or use the contact form on the homepage.
+    </p>
+
+    <a class="home-link" href="/">Return to Homepage</a>
+  </main>
+</body>
+</html>
