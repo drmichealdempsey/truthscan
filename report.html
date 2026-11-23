@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Profile Check Report — CheatTrace</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+html { scroll-behavior:smooth; }
+:root {
+  --bg:#0A0B0D;
+  --bg2:#111318;
+  --surface:#15171D;
+  --surface2:#1A1D24;
+  --border:rgba(255,255,255,0.07);
+  --borderHi:rgba(52,211,153,0.35);
+  --emerald:#34D399;
+  --emerald-dim:#1A9B71;
+  --emerald-glow:rgba(52,211,153,0.08);
+  --text:#F4F6F5;
+  --muted:#8B9199;
+  --dim:#565B64;
+  --amber:#FBBF24;
+  --red:#F87171;
+  --sans:'Inter',sans-serif;
+  --mono:'JetBrains Mono',monospace;
+}
+body {
+  background:var(--bg); color:var(--text); font-family:var(--sans);
+  min-height:100vh; -webkit-font-smoothing:antialiased;
+}
+a { color:var(--emerald); }
+
+/* ── STATES ── */
+.center-screen { min-height:100vh; display:flex; align-items:center; justify-content:center; padding:2rem; }
+.state-card {
+  width:100%; max-width:420px; background:var(--surface);
+  border:1px solid var(--border); border-radius:16px; padding:2.5rem 2.25rem; text-align:center;
+  animation:fadeUp .5s ease;
+}
+.state-card h1 { font-size:19px; font-weight:700; margin-bottom:0.5rem; }
+.state-card p { font-size:13.5px; color:var(--muted); line-height:1.65; }
+.spinner {
+  width:28px; height:28px; margin:0 auto 1.25rem; border-radius:50%;
+  border:2px solid var(--border); border-top-color:var(--emerald); animation:spin .8s linear infinite;
+}
+@keyframes spin { to { transform:rotate(360deg); } }
+
+/* ── SHELL ── */
+#report { display:none; max-width:880px; margin:0 auto; padding:2.5rem 1.5rem 6rem; }
+#report.show { display:block; }
+.section { animation:fadeUp .5s ease both; }
+.section:nth-child(2){animation-delay:.06s} .section:nth-child(3){animation-delay:.12s}
+.section:nth-child(4){animation-delay:.18s} .section:nth-child(5){animation-delay:.24s}
+@keyframes fadeUp { from{opacity:0; transform:translateY(10px)} to{opacity:1; transform:translateY(0)} }
+
+.topbar { display:flex; justify-content:space-between; align-items:center; margin-bottom:2rem; }
+.topbar-brand { display:flex; align-items:center; gap:10px; text-decoration:none; }
+.topbar-mark {
+  width:28px; height:28px; border-radius:7px;
+  background:linear-gradient(135deg, var(--emerald), var(--emerald-dim));
+  display:flex; align-items:center; justify-content:center; font-weight:800; font-size:11px; color:#0A0B0D;
+}
+.topbar-brand span { font-size:13px; font-weight:600; color:var(--muted); }
+.topbar-right { font-size:12px; color:var(--dim); }
+
+/* ── CASE HEADER ── */
+.case-header {
+  background:var(--surface); border:1px solid var(--border); border-radius:16px;
+  padding:2rem; margin-bottom:1.25rem;
+}
+.case-top-row { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:1.75rem; flex-wrap:wrap; gap:1rem; }
+.case-id { font-family:var(--mono); font-size:11px; color:var(--dim); letter-spacing:0.05em; margin-bottom:6px; }
+.case-title { font-size:22px; font-weight:700; letter-spacing:-0.01em; }
+.status-pill {
+  display:inline-flex; align-items:center; gap:7px;
+  background:rgba(52,211,153,0.1); border:1px solid rgba(52,211,153,0.25);
+  padding:7px 14px; border-radius:100px; font-size:12px; font-weight:600; color:var(--emerald);
+}
+.status-dot { width:6px; height:6px; border-radius:50%; background:var(--emerald); }
+.case-meta-grid {
+  display:grid; grid-template-columns:repeat(auto-fit, minmax(140px,1fr)); gap:1.5rem;
+  padding-top:1.5rem; border-top:1px solid var(--border);
+}
+.meta-label { font-size:10.5px; font-weight:600; letter-spacing:0.05em; text-transform:uppercase; color:var(--dim); margin-bottom:5px; }
+.meta-value { font-size:14px; font-weight:500; color:var(--text); word-break:break-word; }
+
+/* ── REPORT TEXT ── */
+.summary-card {
+  background:var(--surface); border:1px solid var(--border); border-radius:16px;
+  padding:1.75rem 2rem; margin-bottom:1.25rem; display:flex; gap:1.25rem; align-items:flex-start;
+}
+.summary-icon {
+  width:38px; height:38px; border-radius:10px; flex-shrink:0;
+  background:var(--emerald-glow); border:1px solid rgba(52,211,153,0.2);
+  display:flex; align-items:center; justify-content:center; font-size:16px; color:var(--emerald);
+}
+.summary-text { flex:1; min-width:0; }
+.summary-text h3 { font-size:14.5px; font-weight:600; margin-bottom:8px; }
+.summary-text .body { font-size:14px; color:#C9CDD2; line-height:1.75; font-weight:400; white-space:pre-wrap; word-break:break-word; }
+
+.section-label {
+  font-size:11px; font-weight:700; letter-spacing:0.08em; text-transform:uppercase;
+  color:var(--dim); margin:2.25rem 0 1rem; display:flex; justify-content:space-between; gap:1rem;
+}
+.section-label span { font-weight:500; letter-spacing:0.02em; text-transform:none; }
+
+/* ── FINDINGS ── */
+.ev-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(250px,1fr)); gap:12px; }
+.ev-card {
+  background:var(--surface); border:1px solid var(--border); border-radius:14px;
+  padding:1.3rem; transition:border-color .2s; min-width:0;
+}
+.ev-card:hover { border-color:var(--borderHi); }
+.ev-card.dimmed { opacity:.6; }
+.ev-card-top { display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:0.85rem; }
+.ev-cat { font-size:10.5px; font-weight:600; letter-spacing:0.05em; text-transform:uppercase; color:var(--dim); padding-top:4px; }
+.badge { font-size:10px; font-weight:700; padding:4px 9px; border-radius:100px; letter-spacing:0.03em; white-space:nowrap; }
+.badge-confirmed { background:rgba(52,211,153,0.12); color:var(--emerald); }
+.badge-unreviewed { background:rgba(251,191,36,0.12); color:var(--amber); }
+.badge-not_confirmed { background:rgba(255,255,255,0.06); color:var(--muted); }
+.ev-name { font-size:15px; font-weight:600; margin-bottom:3px; word-break:break-word; }
+.ev-sub { font-family:var(--mono); font-size:12px; color:var(--muted); margin-bottom:0.85rem; word-break:break-all; }
+.ev-desc { font-size:12.5px; color:var(--muted); font-weight:300; line-height:1.6; margin-bottom:0.85rem; word-break:break-word; }
+.ev-link {
+  display:inline-flex; font-size:12px; font-weight:600; text-decoration:none;
+  padding-top:0.75rem; border-top:1px solid var(--border); width:100%; word-break:break-all;
+}
+.ev-link:hover { text-decoration:underline; }
+.empty {
+  background:var(--surface); border:1px dashed var(--border); border-radius:14px;
+  padding:1.25rem 1.4rem; font-size:13px; color:var(--muted);
+}
+
+/* ── STATS ── */
+.stats-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(130px,1fr)); gap:12px; }
+.stat-card { background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:1.25rem; text-align:center; }
+.stat-value { font-size:26px; font-weight:800; letter-spacing:-0.02em; color:var(--emerald); margin-bottom:4px; }
+.stat-label { font-size:10.5px; color:var(--muted); font-weight:500; letter-spacing:0.02em; }
+
+.disclaimer {
+  margin-top:1.5rem; padding:1rem 1.25rem; border-radius:12px;
+  background:rgba(251,191,36,0.06); border:1px solid rgba(251,191,36,0.18);
+  font-size:13px; color:#D9C48F; line-height:1.6;
+}
+
+/* ── UPSELL ── */
+.lock-section {
+  margin-top:2.5rem; background:linear-gradient(180deg, var(--surface), var(--surface2));
+  border:1px solid var(--borderHi); border-radius:18px; padding:3rem 2.25rem; text-align:center;
+  position:relative; overflow:hidden;
+}
+.lock-section::before {
+  content:''; position:absolute; top:-50%; left:50%; transform:translateX(-50%);
+  width:400px; height:400px; background:radial-gradient(circle, var(--emerald-glow), transparent 70%);
+  pointer-events:none;
+}
+.lock-illustration {
+  width:56px; height:56px; margin:0 auto 1.5rem; border-radius:16px;
+  background:var(--bg2); border:1px solid var(--border);
+  display:flex; align-items:center; justify-content:center; font-size:24px;
+  position:relative; z-index:1;
+}
+.lock-section h2 { font-size:20px; font-weight:700; margin-bottom:0.6rem; position:relative; z-index:1; }
+.lock-desc {
+  font-size:13.5px; color:var(--muted); max-width:440px; margin:0 auto 1.75rem;
+  line-height:1.65; font-weight:300; position:relative; z-index:1;
+}
+.btn-primary {
+  display:inline-block; background:var(--emerald); color:#0A0B0D; border:none; border-radius:10px;
+  font-size:14px; font-weight:700; padding:13px 26px; cursor:pointer; text-decoration:none;
+  transition:transform .15s, background .2s; position:relative; z-index:1;
+}
+.btn-primary:hover { background:#3FE3A8; transform:translateY(-1px); }
+
+.foot { margin-top:2.5rem; text-align:center; font-size:11.5px; color:var(--dim); line-height:1.7; }
+
+@media (max-width: 600px) {
+  #report { padding:1.5rem 1rem 4rem; }
+  .case-header, .summary-card { padding:1.4rem; }
+  .case-top-row { flex-direction:column; }
+  .lock-section { padding:2rem 1.25rem; }
+}
+</style>
+</head>
+<body>
+
+<div class="center-screen" id="loading">
+  <div class="state-card"><div class="spinner"></div><p>Loading your private report…</p></div>
+</div>
+
+<div class="center-screen" id="error" style="display:none;">
+  <div class="state-card">
+    <h1>Report unavailable</h1>
+    <p id="error-msg">This link is invalid or the report isn't ready yet. Please use the exact link from your email, or contact <a href="mailto:admin@cheattrace.com">admin@cheattrace.com</a> with your case ID.</p>
+  </div>
+</div>
+
+<div id="report">
+
+  <div class="topbar section">
+    <a class="topbar-brand" href="/">
+      <div class="topbar-mark">CT</div>
+      <span>Confidential Case Report</span>
+    </a>
+    <div class="topbar-right">Profile Check</div>
+  </div>
+
+  <!-- CASE HEADER -->
+  <div class="case-header section">
+    <div class="case-top-row">
+      <div>
+        <div class="case-id" id="case-id"></div>
+        <div class="case-title">Profile Check Report</div>
+      </div>
+      <div class="status-pill"><div class="status-dot"></div>Manual Check Complete</div>
+    </div>
+    <div class="case-meta-grid">
+      <div><div class="meta-label">Searched for</div><div class="meta-value" id="m-name"></div></div>
+      <div><div class="meta-label">Location</div><div class="meta-value" id="m-place"></div></div>
+      <div><div class="meta-label">Usernames</div><div class="meta-value" id="m-users"></div></div>
+      <div><div class="meta-label">Completed</div><div class="meta-value" id="m-date"></div></div>
+    </div>
+  </div>
+
+  <!-- INVESTIGATOR REPORT -->
+  <div class="summary-card section">
+    <div class="summary-icon">◆</div>
+    <div class="summary-text">
+      <h3>Investigator's Report</h3>
+      <div class="body" id="report-text"></div>
+    </div>
+  </div>
+
+  <!-- FINDINGS -->
+  <div class="section">
+    <div class="section-label">Username Matches <span id="c-users"></span></div>
+    <div class="ev-grid" id="g-users"></div>
+
+    <div class="section-label">Image Matches <span id="c-image"></span></div>
+    <div class="ev-grid" id="g-image"></div>
+
+    <div class="section-label">Public Web Results <span id="c-web"></span></div>
+    <div class="ev-grid" id="g-web"></div>
+
+    <div class="disclaimer">Matches are possible matches from public sources and may not be the same person. Confirm before acting.</div>
+  </div>
+
+  <!-- STATS -->
+  <div class="section">
+    <div class="section-label">Scan Coverage</div>
+    <div class="stats-grid" id="stats"></div>
+  </div>
+
+  <!-- UPSELL -->
+  <div class="lock-section section">
+    <div class="lock-illustration">🔍</div>
+    <h2>Want a full investigation?</h2>
+    <div class="lock-desc">A Profile Check only covers public data. If you need more certainty, a CheatTrace investigator can take on your case in full: background checks, deeper digital footprint analysis and ongoing support until you have answers.</div>
+    <a class="btn-primary" href="/#contact">Talk to an investigator →</a>
+  </div>
+
+  <div class="foot">
+    This report was prepared from publicly available information only. No accounts were accessed.<br>
+    Keep this link private. Questions: <a href="mailto:admin@cheattrace.com">admin@cheattrace.com</a>
+  </div>
+</div>
+
+<script>
+(function() {
+  const $ = id => document.getElementById(id);
+  const params = new URLSearchParams(location.search);
+  const caseId = params.get('case');
+  const token = params.get('token');
+
+  function fail(msg) {
+    $('loading').style.display = 'none';
+    $('error').style.display = 'flex';
+    if (msg) $('error-msg').textContent = msg;
+  }
+
+  if (!caseId || !token) return fail();
+
+  fetch(`/api/report?case=${encodeURIComponent(caseId)}&token=${encodeURIComponent(token)}`)
+    .then(r => r.json().then(d => ({ ok: r.ok, d })))
+    .then(({ ok, d }) => ok ? render(d) : fail())
+    .catch(() => fail('We could not load your report. Please check your connection and refresh.'));
+
+  const BADGES = {
+    confirmed: ['badge-confirmed', 'Confirmed by investigator'],
+    unreviewed: ['badge-unreviewed', 'Possible match'],
+    not_confirmed: ['badge-not_confirmed', 'Not confirmed']
+  };
+
+  function el(tag, cls, text) {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+
+  /* only http(s) links are rendered as links */
+  function safeUrl(u) {
+    try { const x = new URL(u); return ['http:', 'https:'].includes(x.protocol) ? x.href : null; }
+    catch { return null; }
+  }
+
+  function card({ cat, decision, name, sub, desc, url, linkText }) {
+    const c = el('div', 'ev-card' + (decision === 'not_confirmed' ? ' dimmed' : ''));
+    const top = el('div', 'ev-card-top');
+    top.append(el('div', 'ev-cat', cat));
+    const [cls, label] = BADGES[decision] || BADGES.unreviewed;
+    top.append(el('div', 'badge ' + cls, label));
+    c.append(top, el('div', 'ev-name', name));
+    if (sub) c.append(el('div', 'ev-sub', sub));
+    if (desc) c.append(el('div', 'ev-desc', desc));
+    const href = safeUrl(url);
+    if (href) {
+      const a = el('a', 'ev-link', linkText || 'Open public page →');
+      a.href = href; a.target = '_blank'; a.rel = 'noopener noreferrer nofollow';
+      c.append(a);
+    }
+    return c;
+  }
+
+  function fill(gridId, countId, items, toCard, emptyText) {
+    const g = $(gridId);
+    const confirmed = items.filter(i => i.decision === 'confirmed').length;
+    $(countId).textContent = items.length
+      ? `${items.length} found${confirmed ? ` · ${confirmed} confirmed` : ''}`
+      : '';
+    if (!items.length) { g.style.display = 'block'; g.append(el('div', 'empty', emptyText)); return; }
+    items.forEach(i => g.append(toCard(i)));
+  }
+
+  function render(d) {
+    const s = d.subject || {};
+    $('case-id').textContent = 'CASE #' + d.case_id;
+    $('m-name').textContent = `${s.first_name || '—'}${s.age ? ', ' + s.age : ''}`;
+    $('m-place').textContent = [s.city, s.region, s.country].filter(Boolean).join(', ') || '—';
+    $('m-users').textContent = (s.usernames || []).length ? s.usernames.map(u => '@' + u).join(', ') : 'None given';
+    $('m-date').textContent = d.completed_at
+      ? new Date(d.completed_at).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })
+      : '—';
+    $('report-text').textContent = d.report_text || 'No written notes were added.';
+
+    const f = d.findings || { usernames: [], image: [], web: [] };
+    const catName = { dating: 'Dating & adult', social: 'Social', creator: 'Creator & marketplace', community: 'Community', tech: 'Tech & blogs' };
+
+    fill('g-users', 'c-users', f.usernames, u => card({
+      cat: catName[u.category] || u.category, decision: u.decision,
+      name: u.platform, sub: '@' + u.username, url: u.url, linkText: 'View public profile →'
+    }), 'No username matches were found on public platforms.');
+
+    fill('g-image', 'c-image', f.image, m => card({
+      cat: 'Reverse image search', decision: m.decision,
+      name: m.domain || 'Image match',
+      desc: (m.backlinks || []).length ? `Appears on ${m.backlinks.length} page${m.backlinks.length === 1 ? '' : 's'} on this site.` : '',
+      url: (m.backlinks && m.backlinks[0] && m.backlinks[0].page) || m.image_url,
+      linkText: 'View page →'
+    }), d.stats.image_search === 'ok' ? 'No copies of the photo were found on the public web.' : 'Reverse image search was not part of this check.');
+
+    fill('g-web', 'c-web', f.web, w => card({
+      cat: 'Web result', decision: w.decision,
+      name: w.title || w.url, desc: w.description, url: w.url, linkText: 'Open result →'
+    }), d.stats.web_search === 'ok' ? 'No public web results mentioned these details.' : 'Public web search was not part of this check.');
+
+    const st = d.stats || {};
+    const stats = [
+      [f.usernames.length + f.image.length + f.web.length, 'Total findings'],
+      [[...f.usernames, ...f.image, ...f.web].filter(x => x.decision === 'confirmed').length, 'Confirmed'],
+      [Math.max(0, (st.platforms_checked || 0) - (st.platforms_unverifiable || 0)), 'Platforms checked']
+    ];
+    stats.forEach(([v, l]) => {
+      const c = el('div', 'stat-card');
+      c.append(el('div', 'stat-value', String(v)), el('div', 'stat-label', l));
+      $('stats').append(c);
+    });
+
+    $('loading').style.display = 'none';
+    $('report').classList.add('show');
+  }
+})();
+</script>
+
+</body>
+</html>

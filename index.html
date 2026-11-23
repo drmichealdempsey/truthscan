@@ -195,6 +195,11 @@ nav {
   transition: border-color .2s, background .2s; cursor: pointer;
 }
 .btn-ghost:hover { border-color: var(--borderHi); background: var(--glow); }
+.btn-ghost.btn-pc { border-color: var(--borderHi); color: var(--green); }
+.hero-pc-note {
+  margin-top: 1rem;
+  font-family: var(--mono); font-size: 11px; color: var(--muted);
+}
 
 /* ── SECTION SHARED ── */
 section { padding: 90px 2rem; }
@@ -626,6 +631,7 @@ footer {
   </a>
   <ul class="nav-links" id="nav-links">
     <li><a href="#services">Services</a></li>
+    <li><a href="/profile-check.html">Profile Check</a></li>
     <li><a href="#how">How It Works</a></li>
     <li><a href="#blog">Blog</a></li>
     <li><a href="#contact">Contact</a></li>
@@ -665,8 +671,10 @@ footer {
 
     <div class="hero-actions">
       <a href="#contact" class="btn-solid">Get Confidential Help →</a>
+      <a href="/profile-check.html" class="btn-ghost btn-pc">Run a Profile Check →</a>
       <a href="#services" class="btn-ghost">See What We Do</a>
     </div>
+    <p class="hero-pc-note">Profile Check: a free instant scan of public profiles and public web data. No hacking, no account access.</p>
   </div>
 </section>
 
@@ -1080,9 +1088,12 @@ footer {
     </div>
     <ul class="foot-links">
       <li><a href="#services">Services</a></li>
+      <li><a href="/profile-check.html">Profile Check</a></li>
       <li><a href="#how">How It Works</a></li>
       <li><a href="#blog">Blog</a></li>
       <li><a href="#contact">Contact</a></li>
+      <li><a href="/terms.html">Terms</a></li>
+      <li><a href="/terms.html#privacy">Privacy</a></li>
     </ul>
     <div class="foot-copy">
       <span>© 2024 CheatTrace. All rights reserved. All investigations are conducted ethically and legally.</span>
@@ -1346,6 +1357,22 @@ form.addEventListener('submit', async e => {
   line-height: 1.7;
 }
 
+/* Profile Check suggestion card inside chat */
+.vera-pc-card {
+  background: rgba(0,230,118,0.05);
+  border: 1px solid rgba(0,230,118,0.25);
+  padding: 12px 14px;
+  align-self: stretch;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px; color: #6B8F72; line-height: 1.6;
+}
+.vera-pc-card a {
+  display: block; margin-top: 8px; text-align: center;
+  background: #00E676; color: #070A09; text-decoration: none;
+  font-weight: 700; font-size: 12px; padding: 9px 12px;
+}
+.vera-pc-card a:hover { background: #00C853; }
+
 @media (max-width: 480px) {
   #vera-panel { width: calc(100vw - 24px); right: 12px; bottom: 90px; }
   #vera-launcher { bottom: 20px; right: 16px; }
@@ -1429,6 +1456,13 @@ VERA_LEAD_COLLECTED::{"name":"[name]","email":"[email]","country":"[country]","s
 
 Do not probe for details, causes, timelines, or evidence already gathered — that is the investigator's job in the follow-up call, not yours. Your only job is: acknowledge briefly, then collect name + email + country, then hand off. Treat every stated need (however short) as enough information to move straight to step 2.
 
+PROFILE CHECK — THE SELF-SERVE OPTION:
+CheatTrace also offers Profile Check, a fast, low-cost self-serve check at /profile-check.html. It runs a free instant scan of public profiles and public web data (usernames on 60+ public platforms including dating and social sites, a reverse image search, and a public web search). It shows an honest preview of how many possible matches were found, and the visitor can then pay a small one-off fee to unlock the full results plus a manual deep check and written report from an investigator. No hacking, no account access.
+- If the visitor asks about checking whether someone has dating profiles, is on dating apps or sites, has hidden or other social accounts, or wants a quick or cheap check of a username or photo: acknowledge briefly, explain Profile Check in one or two sentences, then output this EXACT marker on its own line (never mention the marker to the user):
+VERA_PROFILE_CHECK
+- Do not collect name/email/country for Profile Check; the Profile Check page handles that. If they say they would rather have a full investigation, continue the normal intake flow above.
+- Never quote a specific price and never promise that Profile Check will find anything.
+
 THE ONE HARD BOUNDARY — UNAUTHORIZED ACCESS:
 If someone asks you to hack, break into, clone, install spyware on, or otherwise gain covert/unauthorized access to a device or account belonging to someone else (a partner, boss, ex, family member, anyone) — this is the one request type you do NOT fulfill or route through as-is, regardless of how sympathetic their reason is.
 - Respond in ONE short sentence: clarify you are CheatTrace's AI assistant and that you can't help with hacking or unauthorized device/account access, and direct them to message the team directly through the contact form or Telegram for this kind of request.
@@ -1477,6 +1511,7 @@ RULES:
     setTimeout(() => {
       const chips = [
         'I suspect my partner is cheating',
+        'Check if someone is on dating sites',
         'I\'ve been scammed online',
         'I need a background check',
         'I need to find someone (missing person)',
@@ -1552,8 +1587,13 @@ RULES:
       const leadMatch = raw.match(/VERA_LEAD_COLLECTED::(\{.*?\})/s);
       let displayText = raw.replace(/VERA_LEAD_COLLECTED::\{.*?\}/s, '').trim();
 
+      /* detect Profile Check suggestion marker */
+      const suggestProfileCheck = /VERA_PROFILE_CHECK/.test(displayText);
+      displayText = displayText.replace(/VERA_PROFILE_CHECK/g, '').trim();
+
       typingEl.remove();
       if (displayText) addMsg('vera', displayText);
+      if (suggestProfileCheck) showProfileCheckCard();
 
       if (leadMatch && !leadSent) {
         leadSent = true;
@@ -1625,6 +1665,15 @@ RULES:
     const card = document.createElement('div');
     card.className = 'vera-lead-card';
     card.innerHTML = `✓ Case noted &amp; investigator alerted<br>Name: ${lead.name}<br>We'll reach out to: ${lead.email}`;
+    msgs.appendChild(card);
+    msgs.scrollTop = msgs.scrollHeight;
+  }
+
+  /* ── Profile Check suggestion card in chat ── */
+  function showProfileCheckCard() {
+    const card = document.createElement('div');
+    card.className = 'vera-pc-card';
+    card.innerHTML = 'Free instant scan of public profiles &amp; public web data · no hacking, no account access<a href="/profile-check.html">Run a Profile Check →</a>';
     msgs.appendChild(card);
     msgs.scrollTop = msgs.scrollHeight;
   }

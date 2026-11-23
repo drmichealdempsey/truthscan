@@ -1,0 +1,1096 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=AW-18273503345"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+
+  gtag('config', 'AW-18273503345');
+  gtag('config', 'AW-18296457972');
+</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Profile Check — Instant Public Profile Scan | CheatTrace</title>
+<meta name="description" content="Run a Profile Check: an instant scan of public profiles and public web data, with an honest preview and a manual deep check by an investigator. No hacking, no account access.">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+
+:root {
+  --bg:       #070A09;
+  --bg2:      #0B100D;
+  --bg3:      #0F1511;
+  --surface:  #131A15;
+  --green:    #00E676;
+  --green2:   #00C853;
+  --glow:     rgba(0,230,118,0.12);
+  --border:   rgba(0,230,118,0.12);
+  --borderHi: rgba(0,230,118,0.35);
+  --text:     #E2EDE4;
+  --muted:    #6B8F72;
+  --dim:      #2E4733;
+  --red:      #FF5252;
+  --amber:    #FFC857;
+  --mono: 'JetBrains Mono', monospace;
+  --sans: 'Inter', sans-serif;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 16px;
+  line-height: 1.7;
+  overflow-x: hidden;
+}
+
+/* Subtle scanlines */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: repeating-linear-gradient(0deg, transparent, transparent 3px, rgba(0,0,0,0.025) 3px, rgba(0,0,0,0.025) 4px);
+  pointer-events: none;
+  z-index: 9998;
+}
+
+/* ── NAV ── */
+nav {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  z-index: 500;
+  height: 66px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 2rem;
+  background: rgba(7,10,9,0.94);
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--border);
+}
+.logo {
+  display: flex; align-items: center; gap: 10px;
+  font-family: var(--mono); font-weight: 700; font-size: 17px;
+  color: var(--text); text-decoration: none; letter-spacing: -0.3px;
+}
+.logo-mark {
+  width: 34px; height: 34px;
+  border: 1.5px solid var(--green);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: 700; color: var(--green);
+  background: var(--glow);
+}
+.logo em { color: var(--green); font-style: normal; }
+.nav-links { display: flex; gap: 2rem; list-style: none; }
+.nav-links a {
+  font-family: var(--mono); font-size: 12px;
+  color: var(--muted); text-decoration: none;
+  letter-spacing: 0.06em; text-transform: uppercase;
+  transition: color .2s;
+}
+.nav-links a:hover, .nav-links a.active { color: var(--green); }
+.hamburger { display: none; flex-direction: column; gap: 5px; cursor: pointer; background: none; border: none; padding: 4px; }
+.hamburger span { display: block; width: 22px; height: 1.5px; background: var(--green); transition: .3s; }
+
+/* ── HERO ── */
+#hero {
+  padding: 130px 2rem 40px;
+  position: relative;
+  overflow: hidden;
+}
+#hero::before {
+  content: '';
+  position: absolute; inset: 0;
+  background-image: radial-gradient(circle, rgba(0,230,118,0.06) 1px, transparent 1px);
+  background-size: 40px 40px;
+  pointer-events: none;
+}
+.wrap { max-width: 760px; margin: 0 auto; position: relative; z-index: 1; }
+
+.hero-badge {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-family: var(--mono); font-size: 11px; letter-spacing: 0.15em;
+  text-transform: uppercase; color: var(--green);
+  border: 1px solid var(--border); padding: 5px 14px;
+  margin-bottom: 1.75rem; background: var(--glow);
+}
+.pulse {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: var(--green);
+  animation: pulse 1.4s ease-in-out infinite;
+}
+@keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.4;transform:scale(.8)} }
+
+h1 {
+  font-family: var(--mono); font-weight: 700;
+  font-size: clamp(2rem, 5vw, 3.2rem);
+  line-height: 1.12; margin-bottom: 1.25rem;
+}
+h1 .g { color: var(--green); }
+.lead {
+  font-size: 18px; color: var(--muted); font-weight: 300;
+  max-width: 600px; margin-bottom: 1.75rem; line-height: 1.75;
+}
+.lead strong { color: var(--text); font-weight: 500; }
+
+.proof-strip { display: flex; gap: 1.5rem; flex-wrap: wrap; margin-bottom: 0.5rem; }
+.proof-item {
+  font-family: var(--mono); font-size: 12px; color: var(--muted);
+  display: flex; align-items: center; gap: 6px;
+}
+.proof-item::before { content: '✓'; color: var(--green); }
+
+/* ── BUTTONS ── */
+.btn-solid {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  background: var(--green); color: var(--bg);
+  font-family: var(--mono); font-size: 13px; font-weight: 700;
+  letter-spacing: 0.05em; padding: 14px 28px;
+  text-decoration: none; border: none; cursor: pointer;
+  transition: background .2s, transform .15s;
+}
+.btn-solid:hover { background: var(--green2); transform: translateY(-1px); }
+.btn-solid:disabled { background: var(--dim); color: var(--muted); cursor: default; transform: none; }
+.btn-ghost {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  background: transparent; color: var(--text);
+  font-family: var(--mono); font-size: 13px; font-weight: 500;
+  letter-spacing: 0.05em; padding: 13px 24px;
+  text-decoration: none; border: 1px solid var(--border);
+  transition: border-color .2s, background .2s; cursor: pointer;
+}
+.btn-ghost:hover { border-color: var(--borderHi); background: var(--glow); }
+.btn-link {
+  background: none; border: none; cursor: pointer;
+  font-family: var(--mono); font-size: 12px; color: var(--muted);
+  text-decoration: underline; text-underline-offset: 3px;
+}
+.btn-link:hover { color: var(--green); }
+
+/* ── PANEL (form / scan / results) ── */
+#app { padding: 10px 2rem 80px; }
+.panel {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  position: relative;
+}
+.panel-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg3);
+  font-family: var(--mono); font-size: 11px; letter-spacing: 0.12em;
+  text-transform: uppercase; color: var(--muted);
+}
+.dots { display: flex; gap: 6px; }
+.dots i { width: 9px; height: 9px; border-radius: 50%; background: var(--dim); display: block; }
+.dots i:first-child { background: var(--green); }
+.panel-body { padding: 2rem; }
+
+.progress { height: 2px; background: var(--dim); }
+.progress-fill { height: 100%; width: 0; background: var(--green); transition: width .35s ease; }
+
+/* ── STEPS ── */
+.step { display: none; animation: fadeUp .3s ease; }
+.step.active { display: block; }
+@keyframes fadeUp { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+
+.q-num { font-family: var(--mono); font-size: 11px; color: var(--green); letter-spacing: 0.15em; margin-bottom: 0.5rem; }
+.q-num::before { content: '// '; color: var(--dim); }
+.q-title { font-family: var(--mono); font-size: clamp(1.2rem, 3vw, 1.55rem); font-weight: 700; line-height: 1.3; margin-bottom: 0.5rem; }
+.q-help { font-size: 14px; color: var(--muted); font-weight: 300; margin-bottom: 1.5rem; max-width: 560px; }
+
+.field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 1rem; }
+.field label {
+  font-family: var(--mono); font-size: 10px; letter-spacing: 0.12em;
+  text-transform: uppercase; color: var(--muted);
+}
+.field label .opt { color: var(--dim); }
+.field input[type=text], .field input[type=email], .field input[type=number] {
+  background: var(--bg); border: 1px solid var(--border);
+  color: var(--text); padding: 15px 16px;
+  font-family: var(--mono); font-size: 16px;
+  outline: none; width: 100%;
+  transition: border-color .2s;
+  -webkit-appearance: none; appearance: none;
+  border-radius: 0;
+}
+.field input:focus { border-color: var(--green); }
+.field input::placeholder { color: var(--dim); }
+.field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1rem; }
+.at-wrap { position: relative; }
+.at-wrap span {
+  position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
+  font-family: var(--mono); color: var(--dim); pointer-events: none;
+}
+.at-wrap input { padding-left: 30px !important; }
+
+.err {
+  display: none; margin-top: 0.75rem;
+  font-family: var(--mono); font-size: 12px; color: var(--red);
+}
+.err.show { display: block; }
+
+.step-nav {
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+  margin-top: 1.75rem; padding-top: 1.25rem; border-top: 1px solid var(--border);
+}
+.step-nav .hint { font-family: var(--mono); font-size: 11px; color: var(--dim); }
+
+/* photo */
+.drop {
+  border: 1px dashed var(--borderHi); background: var(--bg);
+  padding: 1.75rem; text-align: center; cursor: pointer;
+  transition: background .2s;
+  display: block;
+}
+.drop:hover { background: var(--glow); }
+.drop input { display: none; }
+.drop-t { font-family: var(--mono); font-size: 13px; color: var(--green); }
+.drop-s { font-size: 12px; color: var(--muted); margin-top: 4px; }
+.photo-preview { display: none; align-items: center; gap: 1rem; margin-top: 1rem; }
+.photo-preview.show { display: flex; }
+.photo-preview img { width: 84px; height: 84px; object-fit: cover; border: 1px solid var(--border); }
+.photo-preview .meta { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+
+/* consent */
+.check {
+  display: flex; gap: 12px; align-items: flex-start;
+  padding: 14px 16px; border: 1px solid var(--border); background: var(--bg);
+  margin-bottom: 0.75rem; cursor: pointer; font-size: 14px; color: var(--text);
+}
+.check input { margin-top: 4px; accent-color: var(--green); width: 16px; height: 16px; flex-shrink: 0; }
+.check a { color: var(--green); }
+.summary {
+  font-family: var(--mono); font-size: 12px; color: var(--muted);
+  border: 1px solid var(--border); padding: 14px 16px; margin-bottom: 1.25rem;
+  line-height: 1.9; word-break: break-word;
+}
+.summary b { color: var(--text); font-weight: 600; }
+
+/* ── TERMINAL (scan + results) ── */
+.term {
+  font-family: var(--mono); font-size: 13px; line-height: 1.9;
+  color: var(--muted);
+}
+.term .ln { display: block; }
+.term .ok { color: var(--green); }
+.term .warn { color: var(--amber); }
+.term .bad { color: var(--red); }
+.term .wht { color: var(--text); }
+.term .sub { display: block; padding-left: 1.4rem; font-size: 12px; color: var(--muted); }
+.cursor {
+  display: inline-block; width: 8px; height: 15px; background: var(--green);
+  vertical-align: -2px; animation: blink 1s steps(1) infinite;
+}
+@keyframes blink { 50% { opacity: 0; } }
+
+.res-row {
+  display: grid; grid-template-columns: 150px 1fr; gap: 1rem;
+  padding: 14px 0; border-bottom: 1px dashed var(--border);
+  font-family: var(--mono); font-size: 13px;
+}
+.res-row:last-of-type { border-bottom: none; }
+.res-k { color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; font-size: 11px; padding-top: 2px; }
+.res-v { color: var(--text); }
+.res-v .n { color: var(--green); font-weight: 700; font-size: 18px; margin-right: 6px; }
+.res-v .n.zero { color: var(--muted); }
+.res-v small { display: block; color: var(--muted); font-size: 11.5px; margin-top: 3px; line-height: 1.6; }
+
+.headline {
+  font-family: var(--mono); font-weight: 700; font-size: clamp(1.15rem, 3vw, 1.4rem);
+  margin-bottom: 0.4rem; line-height: 1.35;
+}
+.headline .g { color: var(--green); }
+.case-ref { font-family: var(--mono); font-size: 11px; color: var(--dim); letter-spacing: 0.1em; margin-bottom: 1.25rem; }
+.case-ref b { color: var(--muted); }
+
+.disclaimer {
+  margin-top: 1.25rem; padding: 12px 14px;
+  border-left: 2px solid var(--amber); background: rgba(255,200,87,0.05);
+  font-size: 13px; color: var(--muted); line-height: 1.6;
+}
+
+.unlock {
+  margin-top: 1.75rem; padding: 1.5rem;
+  border: 1px solid var(--borderHi); background: var(--bg);
+}
+.unlock h3 { font-family: var(--mono); font-size: 15px; margin-bottom: 0.4rem; }
+.unlock p { font-size: 14px; color: var(--muted); font-weight: 300; margin-bottom: 1rem; }
+.unlock ul { list-style: none; margin-bottom: 1.25rem; }
+.unlock li { font-family: var(--mono); font-size: 12px; color: var(--muted); display: flex; gap: 8px; margin-bottom: 4px; }
+.unlock li::before { content: '›'; color: var(--green); }
+
+.pay-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 1rem; }
+.pay-opt {
+  border: 1px solid var(--border); padding: 12px 14px; cursor: pointer;
+  display: flex; gap: 10px; align-items: flex-start; background: var(--bg2);
+  transition: border-color .2s;
+}
+.pay-opt:has(input:checked) { border-color: var(--green); background: var(--glow); }
+.pay-opt input { accent-color: var(--green); margin-top: 5px; }
+.pay-opt b { display: block; font-family: var(--mono); font-size: 13px; color: var(--text); }
+.pay-opt span { font-size: 12px; color: var(--muted); }
+#pay-btn { width: 100%; }
+.secure { font-family: var(--mono); font-size: 11px; color: var(--dim); margin-top: 10px; text-align: center; }
+
+/* ── INFO BLOCKS ── */
+#info { padding: 30px 2rem 90px; }
+.info-grid {
+  display: grid; grid-template-columns: repeat(2, 1fr);
+  gap: 1.5px; background: var(--border); margin-top: 1.5rem;
+}
+.info-card { background: var(--bg); padding: 1.5rem; }
+.info-card .n { font-family: var(--mono); font-size: 11px; color: var(--green); letter-spacing: 0.1em; margin-bottom: 0.5rem; }
+.info-card h3 { font-family: var(--mono); font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 0.4rem; }
+.info-card p { font-size: 14px; color: var(--muted); font-weight: 300; line-height: 1.65; }
+.eyebrow { font-family: var(--mono); font-size: 11px; color: var(--green); letter-spacing: 0.18em; text-transform: uppercase; margin-bottom: 0.6rem; }
+.eyebrow::before { content: '// '; color: var(--dim); }
+.sec-title { font-family: var(--mono); font-weight: 700; font-size: clamp(1.4rem, 3vw, 1.9rem); line-height: 1.2; }
+.sec-title .g { color: var(--green); }
+.limits { margin-top: 2.5rem; display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; }
+.limits h3 { font-family: var(--mono); font-size: 13px; text-transform: uppercase; letter-spacing: 0.07em; margin-bottom: 0.75rem; }
+.limits ul { list-style: none; }
+.limits li { font-size: 14px; color: var(--muted); font-weight: 300; display: flex; gap: 10px; margin-bottom: 6px; }
+.limits .yes li::before { content: '✓'; color: var(--green); font-family: var(--mono); }
+.limits .no li::before { content: '✕'; color: var(--red); font-family: var(--mono); }
+
+/* ── FOOTER ── */
+footer { background: var(--bg); border-top: 1px solid var(--border); padding: 2.5rem 2rem; }
+.foot-inner { max-width: 1080px; margin: 0 auto; display: flex; align-items: flex-start; justify-content: space-between; gap: 1.5rem; flex-wrap: wrap; }
+.foot-brand { font-family: var(--mono); }
+.foot-name { font-size: 16px; font-weight: 700; color: var(--green); }
+.foot-tag { font-size: 11px; color: var(--dim); letter-spacing: 0.05em; margin-top: 4px; }
+.foot-links { display: flex; gap: 1.5rem; flex-wrap: wrap; list-style: none; }
+.foot-links a { font-family: var(--mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--dim); text-decoration: none; transition: color .2s; }
+.foot-links a:hover { color: var(--green); }
+.foot-copy { width: 100%; padding-top: 1.5rem; margin-top: 1.5rem; border-top: 1px solid var(--border); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem; font-family: var(--mono); font-size: 11px; color: var(--dim); }
+.foot-copy a { color: var(--dim); }
+
+.hidden { display: none !important; }
+
+/* ── MOBILE ── */
+@media (max-width: 720px) {
+  nav { padding: 0 1rem; }
+  .nav-links { display: none; }
+  .nav-links.open {
+    display: flex; flex-direction: column; gap: 1rem;
+    position: fixed; top: 66px; left: 0; right: 0;
+    background: rgba(7,10,9,0.98);
+    padding: 1.5rem; border-bottom: 1px solid var(--border);
+  }
+  .hamburger { display: flex; }
+  #hero { padding: 100px 1rem 24px; }
+  #app, #info { padding-left: 1rem; padding-right: 1rem; }
+  .panel-body { padding: 1.4rem 1.1rem; }
+  .field-grid, .pay-opts, .limits, .info-grid { grid-template-columns: 1fr; }
+  .res-row { grid-template-columns: 1fr; gap: 4px; }
+  .step-nav .hint { display: none; }
+  .foot-inner { flex-direction: column; }
+}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <a href="/" class="logo">
+    <div class="logo-mark">CT</div>
+    Cheat<em>Trace</em>
+  </a>
+  <ul class="nav-links" id="nav-links">
+    <li><a href="/#services">Services</a></li>
+    <li><a href="/profile-check.html" class="active">Profile Check</a></li>
+    <li><a href="/#how">How It Works</a></li>
+    <li><a href="/#blog">Blog</a></li>
+    <li><a href="/#contact">Contact</a></li>
+  </ul>
+  <button class="hamburger" onclick="document.getElementById('nav-links').classList.toggle('open')" aria-label="Menu">
+    <span></span><span></span><span></span>
+  </button>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="wrap">
+    <div class="hero-badge"><div class="pulse"></div>Instant Scan · Public Data Only</div>
+    <h1>Run a <span class="g">Profile Check</span></h1>
+    <p class="lead">
+      We scan public profiles and public web data. <strong>No hacking, no account access.</strong>
+      The instant scan is free and shows you honest counts. Unlock the full results and an investigator
+      reviews every hit by hand and sends you a written report.
+    </p>
+    <div class="proof-strip">
+      <div class="proof-item">Free instant scan</div>
+      <div class="proof-item" id="hero-price">Full results + manual check</div>
+      <div class="proof-item">Private &amp; confidential</div>
+    </div>
+  </div>
+</section>
+
+<!-- APP -->
+<section id="app">
+  <div class="wrap">
+
+    <!-- ── FORM ── -->
+    <div class="panel" id="form-panel">
+      <div class="panel-head">
+        <div class="dots"><i></i><i></i><i></i></div>
+        <span id="step-label">Step 1 of 7</span>
+      </div>
+      <div class="progress"><div class="progress-fill" id="progress"></div></div>
+      <div class="panel-body">
+        <form id="pc-form" novalidate autocomplete="off">
+
+          <!-- 1. first name -->
+          <div class="step" data-step="name">
+            <div class="q-num">01</div>
+            <div class="q-title">What's their first name?</div>
+            <div class="q-help">The first name of the person you want to check, as they use it publicly.</div>
+            <div class="field">
+              <label for="f-first">First name</label>
+              <input type="text" id="f-first" maxlength="40" placeholder="e.g. Jordan" autocomplete="off">
+            </div>
+          </div>
+
+          <!-- 2. age -->
+          <div class="step" data-step="age">
+            <div class="q-num">02</div>
+            <div class="q-title">How old are they?</div>
+            <div class="q-help">Your best guess is fine. We only search for adults (18+).</div>
+            <div class="field">
+              <label for="f-age">Age</label>
+              <input type="number" id="f-age" min="18" max="99" inputmode="numeric" placeholder="e.g. 31">
+            </div>
+          </div>
+
+          <!-- 3. location -->
+          <div class="step" data-step="location">
+            <div class="q-num">03</div>
+            <div class="q-title">Where do they live?</div>
+            <div class="q-help">City and country are needed. State or region helps narrow things down.</div>
+            <div class="field">
+              <label for="f-city">City</label>
+              <input type="text" id="f-city" maxlength="60" placeholder="e.g. Houston">
+            </div>
+            <div class="field-grid">
+              <div class="field">
+                <label for="f-region">State / region <span class="opt">(optional)</span></label>
+                <input type="text" id="f-region" maxlength="60" placeholder="e.g. Texas">
+              </div>
+              <div class="field">
+                <label for="f-country">Country</label>
+                <input type="text" id="f-country" maxlength="60" placeholder="e.g. United States">
+              </div>
+            </div>
+          </div>
+
+          <!-- 4. usernames -->
+          <div class="step" data-step="usernames">
+            <div class="q-num">04</div>
+            <div class="q-title">Know any of their usernames?</div>
+            <div class="q-help">Optional, but this is what powers the platform check. We look for each username on 60+ public sites, including dating, social and creator platforms.</div>
+            <div class="field-grid">
+              <div class="field">
+                <label for="u-instagram">Instagram <span class="opt">(optional)</span></label>
+                <div class="at-wrap"><span>@</span><input type="text" id="u-instagram" maxlength="40" autocapitalize="off" spellcheck="false"></div>
+              </div>
+              <div class="field">
+                <label for="u-tiktok">TikTok <span class="opt">(optional)</span></label>
+                <div class="at-wrap"><span>@</span><input type="text" id="u-tiktok" maxlength="40" autocapitalize="off" spellcheck="false"></div>
+              </div>
+              <div class="field">
+                <label for="u-snapchat">Snapchat <span class="opt">(optional)</span></label>
+                <div class="at-wrap"><span>@</span><input type="text" id="u-snapchat" maxlength="40" autocapitalize="off" spellcheck="false"></div>
+              </div>
+              <div class="field">
+                <label for="u-x">X / Twitter <span class="opt">(optional)</span></label>
+                <div class="at-wrap"><span>@</span><input type="text" id="u-x" maxlength="40" autocapitalize="off" spellcheck="false"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 5. photo -->
+          <div class="step" data-step="photo">
+            <div class="q-num">05</div>
+            <div class="q-title">Add a photo of them?</div>
+            <div class="q-help">Optional. We run a reverse image search to see where this exact photo appears on the public web. Only use a photo you have a right to use, such as one they shared with you or posted publicly.</div>
+            <label class="drop" for="f-photo">
+              <input type="file" id="f-photo" accept="image/jpeg,image/png">
+              <div class="drop-t">↑ Choose a JPG or PNG</div>
+              <div class="drop-s">Max 5MB · location data in the file is stripped before upload</div>
+            </label>
+            <div class="photo-preview" id="photo-preview">
+              <img id="photo-img" alt="Selected photo">
+              <div>
+                <div class="meta" id="photo-meta"></div>
+                <button type="button" class="btn-link" id="photo-remove">Remove photo</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 6. email -->
+          <div class="step" data-step="email">
+            <div class="q-num">06</div>
+            <div class="q-title">Where should we send your results?</div>
+            <div class="q-help">Your email is used for your payment receipt and your private report link. Nothing else, and it's never shared.</div>
+            <div class="field">
+              <label for="f-email">Your email</label>
+              <input type="email" id="f-email" maxlength="254" placeholder="you@email.com" autocomplete="email">
+            </div>
+          </div>
+
+          <!-- 7. confirm -->
+          <div class="step" data-step="confirm">
+            <div class="q-num">07</div>
+            <div class="q-title">Confirm and run the scan</div>
+            <div class="summary" id="summary"></div>
+            <label class="check">
+              <input type="checkbox" id="c-adult">
+              <span>I am 18 or older.</span>
+            </label>
+            <label class="check">
+              <input type="checkbox" id="c-terms">
+              <span>I agree to the <a href="/terms.html" target="_blank" rel="noopener">Terms</a>. I understand this search uses only publicly available information.</span>
+            </label>
+          </div>
+
+          <div class="err" id="step-err"></div>
+
+          <div class="step-nav">
+            <button type="button" class="btn-ghost" id="back-btn">← Back</button>
+            <span class="hint">press Enter ↵</span>
+            <button type="submit" class="btn-solid" id="next-btn">Next →</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- ── SCANNING ── -->
+    <div class="panel hidden" id="scan-panel">
+      <div class="panel-head">
+        <div class="dots"><i></i><i></i><i></i></div>
+        <span>Instant scan running</span>
+      </div>
+      <div class="panel-body">
+        <div class="term" id="scan-term"></div>
+        <p style="margin-top:1.25rem;font-size:13px;color:var(--muted);">This usually takes 15–40 seconds. Please keep this page open.</p>
+      </div>
+    </div>
+
+    <!-- ── RESULTS ── -->
+    <div class="panel hidden" id="result-panel">
+      <div class="panel-head">
+        <div class="dots"><i></i><i></i><i></i></div>
+        <span>Scan results</span>
+      </div>
+      <div class="panel-body">
+        <div class="headline" id="res-headline"></div>
+        <div class="case-ref" id="res-case"></div>
+        <div id="res-rows"></div>
+        <div class="disclaimer">Matches are possible matches from public sources and may not be the same person. Confirm before acting.</div>
+
+        <div class="unlock">
+          <h3 id="unlock-title">Unlock full results + manual deep check</h3>
+          <p id="unlock-copy"></p>
+          <ul>
+            <li>Every platform, link and web result behind the numbers above</li>
+            <li>An investigator checks each hit by hand and marks it confirmed or not</li>
+            <li>Extra public sources the instant scan can't reach automatically</li>
+            <li id="unlock-delivery">A written report, sent to your email</li>
+          </ul>
+          <div class="pay-opts">
+            <label class="pay-opt">
+              <input type="radio" name="provider" value="stripe" checked>
+              <div><b>Card · USD <span id="price-usd"></span></b><span>US, UK and international cards via Stripe</span></div>
+            </label>
+            <label class="pay-opt">
+              <input type="radio" name="provider" value="paystack">
+              <div><b>Naira · NGN <span id="price-ngn"></span></b><span>Nigerian cards, bank &amp; transfer via Paystack</span></div>
+            </label>
+          </div>
+          <button type="button" class="btn-solid" id="pay-btn">Unlock full results + manual deep check</button>
+          <div class="err" id="pay-err"></div>
+          <div class="secure">🔒 Secure checkout. We never see your card details.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── AFTER PAYMENT ── -->
+    <div class="panel hidden" id="paid-panel">
+      <div class="panel-head">
+        <div class="dots"><i></i><i></i><i></i></div>
+        <span>Payment</span>
+      </div>
+      <div class="panel-body">
+        <div class="term" id="paid-term"></div>
+        <p style="margin-top:1.25rem;font-size:14px;color:var(--muted);" id="paid-copy"></p>
+        <div style="margin-top:1.5rem;display:flex;gap:1rem;flex-wrap:wrap;">
+          <a href="/" class="btn-ghost">Back to homepage</a>
+          <a href="/#contact" class="btn-ghost">Need a full investigation?</a>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- INFO -->
+<section id="info">
+  <div class="wrap">
+    <div class="eyebrow">How Profile Check works</div>
+    <h2 class="sec-title">Fast, cheap, and <span class="g">honest</span></h2>
+    <div class="info-grid">
+      <div class="info-card"><div class="n">01</div><h3>Instant scan</h3><p>We check the usernames on 60+ public platforms, reverse-search the photo and search the public web.</p></div>
+      <div class="info-card"><div class="n">02</div><h3>Honest preview</h3><p>You see real counts from the scan. No details yet, and never made-up numbers.</p></div>
+      <div class="info-card"><div class="n">03</div><h3>Manual deep check</h3><p>After you unlock, an investigator reviews every hit by hand and checks extra public sources.</p></div>
+      <div class="info-card"><div class="n">04</div><h3>Private report</h3><p>You get a private link to the findings and a written report, plus the option of a full investigation.</p></div>
+    </div>
+
+    <div class="limits">
+      <div class="yes">
+        <h3>What we check</h3>
+        <ul>
+          <li>Public profile pages anyone can see while logged out</li>
+          <li>Public web pages and search results</li>
+          <li>Where a photo appears on the public web</li>
+        </ul>
+      </div>
+      <div class="no">
+        <h3>What we never do</h3>
+        <ul>
+          <li>Hack, log in to, or access anyone's accounts</li>
+          <li>Scrape anything behind a login</li>
+          <li>Track anyone's location</li>
+        </ul>
+      </div>
+    </div>
+    <p style="margin-top:1.75rem;font-size:13px;color:var(--muted);font-weight:300;max-width:640px;">
+      Most dating apps (Hinge, Bumble and others) have no public profile pages, so nobody can search them from the outside. Where a site can't be checked automatically we say so, and the investigator covers it in the manual check where possible.
+    </p>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="foot-inner">
+    <div class="foot-brand">
+      <div class="foot-name">CheatTrace</div>
+      <div class="foot-tag">Catching Cheating Partners &amp; Uncovering the Truth Since 2021</div>
+    </div>
+    <ul class="foot-links">
+      <li><a href="/#services">Services</a></li>
+      <li><a href="/profile-check.html">Profile Check</a></li>
+      <li><a href="/terms.html">Terms</a></li>
+      <li><a href="/terms.html#privacy">Privacy</a></li>
+      <li><a href="/#contact">Contact</a></li>
+    </ul>
+    <div class="foot-copy">
+      <span>© 2024 CheatTrace. All rights reserved. All investigations are conducted ethically and legally.</span>
+      <span><a href="mailto:admin@cheattrace.com">admin@cheattrace.com</a></span>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function() {
+
+  /* ── storage helpers (never required for the page to work) ── */
+  const store = {
+    get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+  };
+
+  const $ = id => document.getElementById(id);
+  const steps = [...document.querySelectorAll('.step')];
+  const state = { step: 0, photo: null, pricing: null, caseId: null, token: null };
+
+  /* ── pricing (from the server's single config value) ── */
+  fetch('/api/checkout').then(r => r.json()).then(d => {
+    if (!d.pricing) return;
+    state.pricing = d.pricing;
+    $('hero-price').textContent = `Full results + manual check: ${d.pricing.usd.display} / ${d.pricing.ngn.display}`;
+    applyPricing();
+  }).catch(() => {});
+
+  function applyPricing() {
+    if (!state.pricing) return;
+    $('price-usd').textContent = '· ' + state.pricing.usd.display;
+    $('price-ngn').textContent = '· ' + state.pricing.ngn.display;
+    $('unlock-delivery').textContent = `A written report, sent to your email ${state.pricing.deliveryTime}`;
+    updatePayButton();
+  }
+
+  /* ── step navigation ── */
+  function showStep(i) {
+    state.step = i;
+    steps.forEach((s, n) => s.classList.toggle('active', n === i));
+    $('step-label').textContent = `Step ${i + 1} of ${steps.length}`;
+    $('progress').style.width = ((i + 1) / steps.length * 100) + '%';
+    $('back-btn').style.visibility = i === 0 ? 'hidden' : 'visible';
+    const last = i === steps.length - 1;
+    const optional = ['usernames', 'photo'].includes(steps[i].dataset.step);
+    $('next-btn').textContent = last ? 'Run the scan →' : (optional && !hasOptional(steps[i].dataset.step) ? 'Skip →' : 'Next →');
+    setErr('');
+    if (last) renderSummary();
+    const first = steps[i].querySelector('input[type=text],input[type=number],input[type=email]');
+    if (first && window.matchMedia('(min-width: 721px)').matches) setTimeout(() => first.focus(), 50);
+  }
+
+  function hasOptional(step) {
+    if (step === 'photo') return !!state.photo;
+    return ['instagram', 'tiktok', 'snapchat', 'x'].some(k => $('u-' + k).value.trim());
+  }
+  ['instagram', 'tiktok', 'snapchat', 'x'].forEach(k =>
+    $('u-' + k).addEventListener('input', () => showStepLabelOnly()));
+  function showStepLabelOnly() {
+    $('next-btn').textContent = hasOptional('usernames') ? 'Next →' : 'Skip →';
+  }
+
+  function setErr(msg) {
+    $('step-err').textContent = msg;
+    $('step-err').classList.toggle('show', !!msg);
+  }
+
+  const val = id => $(id).value.trim();
+  const USER_RE = /^[A-Za-z0-9._-]{1,40}$/;
+
+  function validateStep() {
+    switch (steps[state.step].dataset.step) {
+      case 'name':
+        if (!/^[\p{L}][\p{L}' .-]{0,39}$/u.test(val('f-first'))) return 'Please enter their first name (letters only).';
+        break;
+      case 'age': {
+        const a = Number(val('f-age'));
+        if (!Number.isInteger(a) || a < 18 || a > 99) return 'Please enter an age between 18 and 99. We only search for adults.';
+        break;
+      }
+      case 'location':
+        if (!val('f-city')) return 'Please enter their city.';
+        if (!val('f-country')) return 'Please enter their country.';
+        break;
+      case 'usernames':
+        for (const k of ['instagram', 'tiktok', 'snapchat', 'x']) {
+          const u = val('u-' + k).replace(/^@+/, '');
+          if (u && !USER_RE.test(u)) return 'Usernames can only contain letters, numbers, dots, dashes and underscores.';
+        }
+        break;
+      case 'email':
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(val('f-email'))) return 'Please enter a valid email address.';
+        break;
+      case 'confirm':
+        if (!$('c-adult').checked || !$('c-terms').checked) return 'Please tick both boxes to continue.';
+        break;
+    }
+    return '';
+  }
+
+  $('pc-form').addEventListener('submit', e => {
+    e.preventDefault();
+    const msg = validateStep();
+    if (msg) return setErr(msg);
+    if (state.step < steps.length - 1) showStep(state.step + 1);
+    else runScan();
+  });
+  $('back-btn').addEventListener('click', () => { if (state.step > 0) showStep(state.step - 1); });
+
+  function renderSummary() {
+    const users = ['instagram', 'tiktok', 'snapchat', 'x']
+      .map(k => [k, val('u-' + k).replace(/^@+/, '')]).filter(x => x[1])
+      .map(([k, u]) => `${k === 'x' ? 'X' : k[0].toUpperCase() + k.slice(1)} @${u}`);
+    const place = [val('f-city'), val('f-region'), val('f-country')].filter(Boolean).join(', ');
+    const el = $('summary');
+    el.textContent = '';
+    const line = (k, v) => {
+      const d = document.createElement('div');
+      d.append(k + ': ');
+      const b = document.createElement('b'); b.textContent = v; d.append(b);
+      el.append(d);
+    };
+    line('Name', val('f-first'));
+    line('Age', val('f-age'));
+    line('Location', place);
+    line('Usernames', users.length ? users.join(' · ') : 'none');
+    line('Photo', state.photo ? 'added' : 'none');
+    line('Results to', val('f-email'));
+  }
+
+  /* ── photo: resize + re-encode in the browser (strips EXIF/GPS, keeps upload small) ── */
+  $('f-photo').addEventListener('change', async e => {
+    const file = e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    if (!['image/jpeg', 'image/png'].includes(file.type)) return setErr('Please choose a JPG or PNG image.');
+    if (file.size > 5 * 1024 * 1024) return setErr('That photo is over 5MB. Please choose a smaller one.');
+    setErr('');
+    try {
+      state.photo = await compress(file);
+      $('photo-img').src = 'data:image/jpeg;base64,' + state.photo;
+      $('photo-meta').textContent = `${file.name.slice(0, 40)} · ready`;
+      $('photo-preview').classList.add('show');
+      $('next-btn').textContent = 'Next →';
+    } catch {
+      state.photo = null;
+      setErr('We could not read that image. Please try another one.');
+    }
+  });
+  $('photo-remove').addEventListener('click', () => {
+    state.photo = null;
+    $('photo-preview').classList.remove('show');
+    $('next-btn').textContent = 'Skip →';
+  });
+
+  async function compress(file) {
+    const url = URL.createObjectURL(file);
+    try {
+      const img = await new Promise((res, rej) => {
+        const i = new Image();
+        i.onload = () => res(i); i.onerror = rej; i.src = url;
+      });
+      const max = 1600;
+      const scale = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(img.naturalWidth * scale);
+      canvas.height = Math.round(img.naturalHeight * scale);
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      return canvas.toDataURL('image/jpeg', 0.88).split(',')[1];
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+
+  /* ── scan ── */
+  async function runScan() {
+    const usernames = {};
+    ['instagram', 'tiktok', 'snapchat', 'x'].forEach(k => {
+      const u = val('u-' + k).replace(/^@+/, '');
+      if (u) usernames[k] = u;
+    });
+    const payload = {
+      first_name: val('f-first'),
+      age: Number(val('f-age')),
+      city: val('f-city'),
+      region: val('f-region'),
+      country: val('f-country'),
+      usernames,
+      email: val('f-email'),
+      photo: state.photo ? { data: state.photo, type: 'image/jpeg' } : null,
+      consent: { adult: $('c-adult').checked, terms: $('c-terms').checked }
+    };
+
+    show('scan-panel');
+    const term = $('scan-term');
+    term.textContent = '';
+    const lines = [
+      Object.keys(usernames).length ? `checking ${Object.keys(usernames).length === 1 ? 'username' : 'usernames'} across 60+ public platforms` : 'no usernames given, skipping platform check',
+      state.photo ? 'running reverse image search on the photo' : 'no photo given, skipping image search',
+      'searching the public web for the details you entered'
+    ];
+    lines.forEach(s => termLine(term, `› ${s}`));
+    const cur = document.createElement('span'); cur.className = 'cursor';
+    term.append(cur);
+
+    try {
+      const res = await fetch('/api/scan', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'The scan could not be completed. Please try again.');
+      state.caseId = data.case_id;
+      state.token = data.token;
+      state.pricing = data.pricing || state.pricing;
+      store.set('ct_pc_' + data.case_id, { token: data.token, preview: data.preview });
+      if (typeof gtag === 'function') gtag('event', 'profile_check_scan');
+      renderResults(data.preview);
+    } catch (err) {
+      show('form-panel');
+      setErr(err.message);
+    }
+  }
+
+  function termLine(el, text, cls) {
+    const s = document.createElement('span');
+    s.className = 'ln' + (cls ? ' ' + cls : '');
+    s.textContent = text;
+    el.append(s);
+    return s;
+  }
+
+  function show(id) {
+    ['form-panel', 'scan-panel', 'result-panel', 'paid-panel'].forEach(p => $(p).classList.toggle('hidden', p !== id));
+    $(id).scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  /* ── results: every number shown here comes straight from the server's scan ── */
+  const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+
+  function renderResults(p) {
+    const u = p.usernames, im = p.image, w = p.web;
+    const total = (u.found || 0) + (im.matches || 0) + (w.results || 0);
+    const rows = $('res-rows');
+    rows.textContent = '';
+
+    /* usernames */
+    if (u.status === 'skipped') {
+      row('Usernames', null, 'Skipped. No usernames were entered.');
+    } else {
+      const verified = u.platforms_checked - u.platforms_unverifiable;
+      const notes = [`${verified} platforms checked automatically`];
+      if (u.platforms_unverifiable) notes.push(`${u.platforms_unverifiable} couldn't be verified automatically`);
+      if (u.platforms_manual) notes.push(`${u.platforms_manual} need a manual check`);
+      row('Usernames', u.found,
+        u.found ? `${u.found === 1 ? 'username match' : 'username matches'} on ${plural(u.platforms_with_hits, 'public platform', 'public platforms')}` : 'username matches on public platforms',
+        notes.join(' · '));
+    }
+
+    /* image */
+    if (im.status === 'ok') {
+      row('Image search', im.matches, im.matches === 1 ? 'place this photo appears on the public web' : 'places this photo appears on the public web');
+    } else if (im.reason === 'no_photo') {
+      row('Image search', null, 'Skipped. No photo was uploaded.');
+    } else {
+      row('Image search', null, 'Not run in the instant scan.', 'Included in the manual deep check.');
+    }
+
+    /* web */
+    if (w.status === 'ok') {
+      row('Web search', w.results, w.results === 1 ? 'public web result mentions these details' : 'public web results mention these details');
+    } else {
+      row('Web search', null, 'Not run in the instant scan.', 'Included in the manual deep check.');
+    }
+
+    const h = $('res-headline');
+    h.textContent = '';
+    if (total === 0) {
+      h.textContent = 'No public matches found in the instant scan.';
+      $('unlock-title').textContent = 'Get the manual deep check instead';
+      $('unlock-copy').textContent = 'The instant scan only covers what can be checked automatically. An investigator can still search further by hand, across more public sources, and send you a written report.';
+    } else {
+      const g = document.createElement('span'); g.className = 'g';
+      g.textContent = plural(total, 'possible match', 'possible matches');
+      h.append(g, ' found in public sources');
+      $('unlock-title').textContent = 'Unlock full results + manual deep check';
+      $('unlock-copy').textContent = 'See exactly where each match was found. An investigator then checks every hit by hand and tells you which ones really look like the same person.';
+    }
+    $('res-case').textContent = '';
+    $('res-case').append('CASE ');
+    const b = document.createElement('b'); b.textContent = state.caseId; $('res-case').append(b);
+    $('res-case').append(' · instant scan complete');
+
+    state.zero = total === 0;
+    applyPricing();
+    updatePayButton();
+    show('result-panel');
+
+    function row(label, n, text, sub) {
+      const r = document.createElement('div'); r.className = 'res-row';
+      const k = document.createElement('div'); k.className = 'res-k'; k.textContent = label;
+      const v = document.createElement('div'); v.className = 'res-v';
+      if (n !== null && n !== undefined) {
+        const num = document.createElement('span'); num.className = 'n' + (n ? '' : ' zero'); num.textContent = n;
+        v.append(num);
+      }
+      v.append(text);
+      if (sub) { const s = document.createElement('small'); s.textContent = sub; v.append(s); }
+      r.append(k, v);
+      rows.append(r);
+    }
+  }
+
+  function selectedProvider() {
+    return document.querySelector('input[name=provider]:checked').value;
+  }
+  function updatePayButton() {
+    const price = state.pricing ? (selectedProvider() === 'paystack' ? state.pricing.ngn.display : state.pricing.usd.display) : '';
+    const label = state.zero ? 'Get the manual deep check' : 'Unlock full results + manual deep check';
+    $('pay-btn').textContent = price ? `${label} · ${price}` : label;
+  }
+  document.querySelectorAll('input[name=provider]').forEach(r => r.addEventListener('change', updatePayButton));
+
+  /* ── checkout ── */
+  $('pay-btn').addEventListener('click', async () => {
+    const btn = $('pay-btn');
+    const err = $('pay-err');
+    err.classList.remove('show');
+    btn.disabled = true;
+    const before = btn.textContent;
+    btn.textContent = 'Opening secure checkout…';
+    try {
+      const res = await fetch('/api/checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ case_id: state.caseId, token: state.token, provider: selectedProvider() })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (data.already_paid) return showPaid(state.caseId, 'paid');
+      if (!res.ok || !data.url) throw new Error(data.error || 'Checkout is unavailable right now. Please try again.');
+      if (typeof gtag === 'function') gtag('event', 'begin_checkout', { method: selectedProvider() });
+      window.location.href = data.url;
+    } catch (e) {
+      err.textContent = e.message;
+      err.classList.add('show');
+      btn.disabled = false;
+      btn.textContent = before;
+    }
+  });
+
+  /* ── return from Stripe / Paystack ── */
+  function showPaid(caseId, status) {
+    show('paid-panel');
+    const term = $('paid-term');
+    term.textContent = '';
+    termLine(term, `CASE ${caseId}`, 'wht');
+    if (status === 'paid' || status === 'complete') {
+      termLine(term, '› payment confirmed', 'ok');
+      termLine(term, '› case assigned for manual deep check', 'ok');
+      $('paid-copy').textContent = `We've emailed you a confirmation with your case ID. Your private report link will arrive by email ${state.pricing ? state.pricing.deliveryTime : 'soon'}.`;
+    } else {
+      termLine(term, '› waiting for payment confirmation…', 'warn');
+      $('paid-copy').textContent = 'This normally takes a few seconds. You will also get a confirmation email as soon as payment is confirmed. If it doesn\'t arrive within an hour, email admin@cheattrace.com with your case ID.';
+    }
+  }
+
+  async function pollStatus(caseId, token, tries = 0) {
+    try {
+      const r = await fetch(`/api/status?case=${encodeURIComponent(caseId)}&token=${encodeURIComponent(token)}`);
+      const d = await r.json();
+      if (d.status && d.status !== 'scanned_unpaid') {
+        /* add a Google Ads conversion label here if you create a "Profile Check purchase" action */
+        if (typeof gtag === 'function') gtag('event', 'purchase', { transaction_id: caseId });
+        return showPaid(caseId, d.status);
+      }
+    } catch {}
+    if (tries < 20) setTimeout(() => pollStatus(caseId, token, tries + 1), 3000);
+  }
+
+  const params = new URLSearchParams(location.search);
+  const retCase = params.get('case');
+  const saved = retCase ? store.get('ct_pc_' + retCase) : null;
+
+  if (retCase && params.get('paid')) {
+    state.caseId = retCase;
+    showPaid(retCase, 'pending');
+    if (saved && saved.token) pollStatus(retCase, saved.token);
+  } else if (retCase && saved && saved.preview) {
+    /* cancelled checkout → show the same preview again */
+    state.caseId = retCase;
+    state.token = saved.token;
+    renderResults(saved.preview);
+  } else {
+    showStep(0);
+  }
+
+})();
+</script>
+
+</body>
+</html>

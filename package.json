@@ -1,0 +1,13 @@
+{
+  "name": "cheattrace",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "node scripts/dev-server.mjs",
+    "dev:mock": "node scripts/dev-server.mjs --mock",
+    "test": "node scripts/test-flow.mjs"
+  }
+}

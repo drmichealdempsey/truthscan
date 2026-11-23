@@ -1,0 +1,5 @@
+# keep dev-only files off the public site
+scripts
+supabase
+SETUP.md
+.env.example

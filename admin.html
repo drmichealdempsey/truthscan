@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Admin — CheatTrace Profile Check</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+:root {
+  --bg:       #070A09;
+  --bg2:      #0B100D;
+  --bg3:      #0F1511;
+  --surface:  #131A15;
+  --green:    #00E676;
+  --green2:   #00C853;
+  --glow:     rgba(0,230,118,0.12);
+  --border:   rgba(0,230,118,0.12);
+  --borderHi: rgba(0,230,118,0.35);
+  --text:     #E2EDE4;
+  --muted:    #6B8F72;
+  --dim:      #2E4733;
+  --red:      #FF5252;
+  --amber:    #FFC857;
+  --mono: 'JetBrains Mono', monospace;
+  --sans: 'Inter', sans-serif;
+}
+body { background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 14px; line-height: 1.6; }
+a { color: var(--green); }
+.hidden { display: none !important; }
+
+/* buttons & inputs */
+.btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-family: var(--mono); font-size: 12px; font-weight: 700; letter-spacing: 0.05em;
+  padding: 10px 18px; cursor: pointer; border: 1px solid var(--green);
+  background: var(--green); color: var(--bg); transition: background .2s;
+}
+.btn:hover { background: var(--green2); }
+.btn:disabled { opacity: .5; cursor: default; }
+.btn.ghost { background: transparent; color: var(--text); border-color: var(--border); }
+.btn.ghost:hover { border-color: var(--borderHi); background: var(--glow); }
+input[type=password], textarea, select {
+  background: var(--bg); border: 1px solid var(--border); color: var(--text);
+  font-family: var(--mono); font-size: 13px; padding: 10px 12px; outline: none; border-radius: 0;
+}
+input:focus, textarea:focus, select:focus { border-color: var(--green); }
+select { padding: 6px 8px; font-size: 11.5px; cursor: pointer; }
+select.d-confirmed { border-color: var(--green); color: var(--green); }
+select.d-not_confirmed { border-color: rgba(255,82,82,0.4); color: var(--red); }
+select.d-exclude { color: var(--dim); }
+
+/* login */
+#login { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 1.5rem; }
+.login-card { width: 100%; max-width: 380px; border: 1px solid var(--border); background: var(--bg2); padding: 2rem; }
+.logo { display: flex; align-items: center; gap: 10px; font-family: var(--mono); font-weight: 700; font-size: 16px; margin-bottom: 1.5rem; }
+.logo-mark { width: 32px; height: 32px; border: 1.5px solid var(--green); display: flex; align-items: center; justify-content: center; font-size: 12px; color: var(--green); background: var(--glow); }
+.logo em { color: var(--green); font-style: normal; }
+.login-card input { width: 100%; margin-bottom: 1rem; }
+.login-card .btn { width: 100%; justify-content: center; }
+.err { font-family: var(--mono); font-size: 12px; color: var(--red); margin-top: .75rem; min-height: 1em; }
+
+/* shell */
+header {
+  position: sticky; top: 0; z-index: 10; background: rgba(7,10,9,0.95); backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--border); padding: 0 1.5rem; height: 58px;
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+}
+header .logo { margin: 0; }
+header .logo small { font-size: 11px; color: var(--muted); font-weight: 400; margin-left: 6px; }
+main { max-width: 1100px; margin: 0 auto; padding: 1.5rem; }
+
+.tabs { display: flex; gap: 6px; margin-bottom: 1rem; flex-wrap: wrap; }
+.tab {
+  font-family: var(--mono); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase;
+  padding: 8px 14px; border: 1px solid var(--border); color: var(--muted); background: none; cursor: pointer;
+}
+.tab.active { border-color: var(--green); color: var(--green); background: var(--glow); }
+
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th { text-align: left; font-family: var(--mono); font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); padding: 10px 12px; border-bottom: 1px solid var(--border); font-weight: 600; }
+td { padding: 11px 12px; border-bottom: 1px solid var(--border); vertical-align: top; word-break: break-word; }
+tr.click { cursor: pointer; }
+tr.click:hover td { background: var(--surface); }
+.mono { font-family: var(--mono); }
+.muted { color: var(--muted); }
+.pill { font-family: var(--mono); font-size: 10px; padding: 2px 8px; border: 1px solid var(--border); text-transform: uppercase; letter-spacing: 0.06em; white-space: nowrap; }
+.pill.paid { border-color: var(--amber); color: var(--amber); }
+.pill.complete { border-color: var(--green); color: var(--green); }
+.pill.scanned_unpaid { color: var(--muted); }
+.st-found { color: var(--green); }
+.st-manual { color: var(--amber); }
+.st-unverifiable { color: var(--muted); }
+.st-not_found, .st-skipped { color: var(--dim); }
+
+/* case view */
+.back { margin-bottom: 1rem; }
+.card { border: 1px solid var(--border); background: var(--bg2); margin-bottom: 1.25rem; }
+.card-h {
+  padding: 10px 16px; border-bottom: 1px solid var(--border); background: var(--bg3);
+  font-family: var(--mono); font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted);
+  display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
+}
+.card-b { padding: 16px; }
+.kv { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px 20px; }
+.kv .k { font-family: var(--mono); font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.kv .v { word-break: break-word; }
+.subject-row { display: flex; gap: 20px; align-items: flex-start; flex-wrap: wrap; }
+.subject-row img { width: 160px; max-height: 200px; object-fit: cover; border: 1px solid var(--border); }
+.subject-row .kv { flex: 1; min-width: 260px; }
+details summary { cursor: pointer; font-family: var(--mono); font-size: 12px; color: var(--muted); padding: 10px 0; }
+details summary:hover { color: var(--green); }
+pre { background: var(--bg); border: 1px solid var(--border); padding: 12px; font-size: 11px; overflow: auto; max-height: 420px; color: var(--muted); }
+textarea#report-text { width: 100%; min-height: 260px; resize: vertical; line-height: 1.6; font-family: var(--sans); font-size: 14px; }
+.actions { display: flex; gap: 10px; margin-top: 12px; flex-wrap: wrap; align-items: center; }
+.note { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+.note.ok { color: var(--green); }
+.note.bad { color: var(--red); }
+.linkbox { margin-top: 12px; font-family: var(--mono); font-size: 12px; word-break: break-all; padding: 10px 12px; border: 1px solid var(--borderHi); background: var(--glow); }
+.relevant { font-family: var(--mono); font-size: 10px; color: var(--green); border: 1px solid var(--borderHi); padding: 1px 6px; margin-left: 6px; }
+.empty { color: var(--muted); font-size: 13px; padding: 6px 0; }
+
+@media (max-width: 720px) {
+  main { padding: 1rem; }
+  .hide-sm { display: none; }
+  th, td { padding: 9px 8px; }
+}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login">
+  <form class="login-card" id="login-form">
+    <div class="logo"><div class="logo-mark">CT</div>Cheat<em>Trace</em></div>
+    <p class="muted" style="margin-bottom:1rem;font-size:13px;">Profile Check admin</p>
+    <input type="password" id="pw" placeholder="Admin password" autocomplete="current-password" required>
+    <button class="btn" type="submit">Sign in</button>
+    <div class="err" id="login-err"></div>
+  </form>
+</div>
+
+<!-- APP -->
+<div id="app" class="hidden">
+  <header>
+    <div class="logo"><div class="logo-mark">CT</div>Cheat<em>Trace</em><small>Profile Check admin</small></div>
+    <button class="btn ghost" id="logout">Sign out</button>
+  </header>
+
+  <main>
+    <!-- LIST -->
+    <section id="list-view">
+      <div class="tabs">
+        <button class="tab active" data-filter="paid">Paid · to do</button>
+        <button class="tab" data-filter="complete">Complete</button>
+        <button class="tab" data-filter="unpaid">Unpaid scans</button>
+        <button class="tab" data-filter="all">All</button>
+      </div>
+      <div class="card">
+        <table>
+          <thead><tr>
+            <th>Case</th><th>Subject</th><th class="hide-sm">Client</th><th class="hide-sm">Preview</th><th>Status</th><th class="hide-sm">Date</th>
+          </tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <p class="note" id="list-note"></p>
+    </section>
+
+    <!-- CASE -->
+    <section id="case-view" class="hidden">
+      <button class="btn ghost back" id="back">← All cases</button>
+
+      <div class="card">
+        <div class="card-h"><span id="cv-title"></span><span id="cv-status"></span></div>
+        <div class="card-b"><div class="kv" id="cv-meta"></div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-h"><span>Subject</span></div>
+        <div class="card-b"><div class="subject-row"><img id="cv-photo" class="hidden" alt="Subject photo"><div class="kv" id="cv-subject"></div></div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-h"><span>Username check</span><span id="cv-u-sum"></span></div>
+        <div class="card-b" id="cv-users"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-h"><span>Reverse image search</span><span id="cv-i-sum"></span></div>
+        <div class="card-b" id="cv-image"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-h"><span>Web search</span><span id="cv-w-sum"></span></div>
+        <div class="card-b" id="cv-web"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-h"><span>Final report</span><span>shown to the client</span></div>
+        <div class="card-b">
+          <textarea id="report-text" placeholder="Write your findings for the client. Explain which matches you confirmed, which you ruled out and why, and anything else you found in your manual check."></textarea>
+          <div class="actions">
+            <button class="btn ghost" id="save-btn">Save draft</button>
+            <button class="btn" id="publish-btn">Publish report</button>
+            <span class="note" id="save-note"></span>
+          </div>
+          <div class="linkbox hidden" id="report-link"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-b">
+          <details><summary>Raw scan data (JSON)</summary><pre id="cv-raw"></pre></details>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+(function() {
+  const $ = id => document.getElementById(id);
+  let password = '';
+  let current = null;   /* the open case */
+  let decisions = {};
+  let filter = 'paid';
+
+  try { password = sessionStorage.getItem('ct_admin_pw') || ''; } catch {}
+
+  async function api(action, data = {}) {
+    const res = await fetch('/api/admin', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-admin-password': password },
+      body: JSON.stringify({ action, ...data })
+    });
+    const out = await res.json().catch(() => ({}));
+    if (res.status === 401) { signOut(); throw new Error(out.error || 'Wrong password.'); }
+    if (!res.ok) throw new Error(out.error || 'Request failed.');
+    return out;
+  }
+
+  function el(tag, attrs = {}, ...kids) {
+    const e = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      if (k === 'class') e.className = v;
+      else if (k === 'text') e.textContent = v;
+      else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+      else e.setAttribute(k, v);
+    }
+    kids.flat().forEach(k => k != null && e.append(k));
+    return e;
+  }
+  function link(url, text) {
+    try {
+      const u = new URL(url);
+      if (!['http:', 'https:'].includes(u.protocol)) return document.createTextNode(text || url);
+      return el('a', { href: u.href, target: '_blank', rel: 'noopener noreferrer nofollow', text: text || url });
+    } catch { return document.createTextNode(text || url || ''); }
+  }
+  const fmt = d => d ? new Date(d).toLocaleString() : '—';
+
+  /* ── auth ── */
+  $('login-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    password = $('pw').value;
+    $('login-err').textContent = '';
+    try {
+      await api('login');
+      try { sessionStorage.setItem('ct_admin_pw', password); } catch {}
+      enter();
+    } catch (err) {
+      $('login-err').textContent = err.message;
+    }
+  });
+  function signOut() {
+    password = '';
+    try { sessionStorage.removeItem('ct_admin_pw'); } catch {}
+    $('app').classList.add('hidden');
+    $('login').classList.remove('hidden');
+  }
+  $('logout').addEventListener('click', signOut);
+
+  function enter() {
+    $('login').classList.add('hidden');
+    $('app').classList.remove('hidden');
+    loadList();
+  }
+
+  /* ── list ── */
+  document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(x => x.classList.toggle('active', x === t));
+    filter = t.dataset.filter;
+    loadList();
+  }));
+
+  async function loadList() {
+    $('case-view').classList.add('hidden');
+    $('list-view').classList.remove('hidden');
+    const rows = $('rows');
+    rows.textContent = '';
+    $('list-note').textContent = 'Loading…';
+    try {
+      const { cases } = await api('list', { filter });
+      $('list-note').textContent = cases.length ? `${cases.length} case${cases.length === 1 ? '' : 's'}` : 'No cases here yet.';
+      cases.forEach(c => {
+        const s = c.subject || {};
+        const p = c.preview || {};
+        const pv = `${p.usernames?.found ?? 0} user · ${p.image?.matches ?? 0} img · ${p.web?.results ?? 0} web`;
+        rows.append(el('tr', { class: 'click', onclick: () => openCase(c.id) },
+          el('td', { class: 'mono', text: c.id }),
+          el('td', { text: `${s.first_name || ''}, ${s.age || ''} — ${[s.city, s.country].filter(Boolean).join(', ')}` }),
+          el('td', { class: 'hide-sm muted', text: c.client_email }),
+          el('td', { class: 'hide-sm mono muted', text: pv }),
+          el('td', {}, el('span', { class: 'pill ' + c.status, text: c.status.replace('_', ' ') })),
+          el('td', { class: 'hide-sm muted', text: fmt(c.paid_at || c.created_at) })
+        ));
+      });
+    } catch (err) {
+      $('list-note').textContent = err.message;
+    }
+  }
+
+  /* ── case ── */
+  $('back').addEventListener('click', loadList);
+
+  async function openCase(id) {
+    $('list-view').classList.add('hidden');
+    $('case-view').classList.remove('hidden');
+    $('save-note').textContent = 'Loading…';
+    $('report-link').classList.add('hidden');
+    window.scrollTo(0, 0);
+    try {
+      const data = await api('get', { id });
+      current = data.case;
+      decisions = { ...(current.review?.decisions || {}) };
+      renderCase(data);
+      $('save-note').textContent = '';
+    } catch (err) {
+      $('save-note').textContent = err.message;
+    }
+  }
+
+  function decisionSelect(item) {
+    const s = el('select', { 'aria-label': 'Decision' },
+      ...[['unreviewed', 'Unreviewed'], ['confirmed', 'Confirmed'], ['not_confirmed', 'Not confirmed'], ['exclude', 'Exclude from report']]
+        .map(([v, t]) => el('option', { value: v, text: t })));
+    s.value = decisions[item.key] || 'unreviewed';
+    s.className = 'd-' + s.value;
+    s.addEventListener('change', () => {
+      if (s.value === 'unreviewed') delete decisions[item.key]; else decisions[item.key] = s.value;
+      s.className = 'd-' + s.value;
+      $('save-note').textContent = 'Unsaved changes';
+      $('save-note').className = 'note';
+    });
+    return s;
+  }
+
+  function kv(container, pairs) {
+    container.textContent = '';
+    pairs.forEach(([k, v]) => container.append(el('div', {}, el('div', { class: 'k', text: k }), el('div', { class: 'v' }, v ?? '—'))));
+  }
+
+  function renderCase({ case: c, items, photo_url }) {
+    $('cv-title').textContent = `Case ${c.id}`;
+    $('cv-status').textContent = c.status.replace('_', ' ');
+    kv($('cv-meta'), [
+      ['Client email', c.client_email],
+      ['Scanned', fmt(c.created_at)],
+      ['Paid', c.paid_at ? `${fmt(c.paid_at)} · ${c.payment_provider} · ${c.currency?.toUpperCase()} ${(c.amount / 100).toFixed(2)}` : 'not paid'],
+      ['Completed', fmt(c.completed_at)],
+      ['Photo deletes', c.photo_deleted_at ? 'deleted ' + fmt(c.photo_deleted_at) : (c.photo_delete_after ? fmt(c.photo_delete_after) : (c.photo_path ? '30 days after publish' : 'no photo'))]
+    ]);
+
+    const s = c.subject || {};
+    const known = Object.entries(s.known_usernames || {}).map(([k, v]) => `${k}: @${v}`).join(' · ');
+    kv($('cv-subject'), [
+      ['First name', s.first_name], ['Age', String(s.age)],
+      ['Location', [s.city, s.region, s.country].filter(Boolean).join(', ')],
+      ['Usernames', known || 'none']
+    ]);
+    const img = $('cv-photo');
+    if (photo_url) { img.src = photo_url; img.classList.remove('hidden'); } else img.classList.add('hidden');
+
+    /* usernames */
+    const pv = c.preview?.usernames || {};
+    $('cv-u-sum').textContent = c.scan?.usernames?.status === 'skipped'
+      ? 'skipped'
+      : `${pv.found} found · ${pv.platforms_checked - pv.platforms_unverifiable} verifiable · ${pv.platforms_unverifiable} unverifiable · ${pv.platforms_manual} manual`;
+    const box = $('cv-users');
+    box.textContent = '';
+    const groups = [
+      ['found', 'Found (counted in preview)', true],
+      ['manual', 'Manual check needed (not probed automatically)', true],
+      ['unverifiable', 'Could not verify automatically (blocked / site returns the same page for everyone)', false],
+      ['not_found', 'Not found', false],
+      ['skipped', 'Skipped (username format not allowed on that site)', false]
+    ];
+    if (!items.usernames.length) box.append(el('div', { class: 'empty', text: 'No usernames were entered.' }));
+    groups.forEach(([state, title, open]) => {
+      const list = items.usernames.filter(u => u.state === state);
+      if (!list.length) return;
+      const table = el('table', {},
+        el('thead', {}, el('tr', {}, el('th', { text: 'Platform' }), el('th', { text: 'Username' }), el('th', { class: 'hide-sm', text: 'HTTP' }), el('th', { text: 'Link' }), el('th', { text: 'Decision' }))),
+        el('tbody', {}, list.map(u => el('tr', {},
+          el('td', {}, u.platform, el('div', { class: 'muted', style: 'font-size:11px', text: u.category })),
+          el('td', { class: 'mono st-' + u.state, text: '@' + u.username }),
+          el('td', { class: 'hide-sm mono muted', text: u.http ?? '' }),
+          el('td', {}, link(u.url, 'open ↗')),
+          el('td', {}, decisionSelect(u))
+        )))
+      );
+      const d = el('details', open ? { open: '' } : {}, el('summary', { text: `${title} — ${list.length}` }), table);
+      box.append(d);
+    });
+
+    /* image */
+    const im = c.scan?.image || {};
+    $('cv-i-sum').textContent = im.status === 'ok' ? `${items.image.length} match${items.image.length === 1 ? '' : 'es'} (TinEye total ${im.total_reported ?? '?'})` : `${im.status} ${im.reason ? '· ' + im.reason : ''}`;
+    const ib = $('cv-image');
+    ib.textContent = '';
+    if (!items.image.length) ib.append(el('div', { class: 'empty', text: im.status === 'ok' ? 'No matches.' : 'Not run: ' + (im.reason || im.status) }));
+    else ib.append(el('table', {},
+      el('thead', {}, el('tr', {}, el('th', { text: 'Domain' }), el('th', { text: 'Pages' }), el('th', { text: 'Decision' }))),
+      el('tbody', {}, items.image.map(m => el('tr', {},
+        el('td', {}, m.domain || '—', el('div', {}, link(m.image_url, 'image ↗'))),
+        el('td', {}, (m.backlinks || []).map(b => el('div', {}, link(b.page, b.page)))),
+        el('td', {}, decisionSelect(m))
+      )))
+    ));
+
+    /* web */
+    const w = c.scan?.web || {};
+    const rel = items.web.filter(r => r.relevant).length;
+    $('cv-w-sum').textContent = w.status === 'ok' ? `${items.web.length} stored · ${rel} relevant (counted)` : `${w.status} ${w.reason ? '· ' + w.reason : ''}`;
+    const wb = $('cv-web');
+    wb.textContent = '';
+    if (w.queries?.length) wb.append(el('div', { class: 'note', style: 'margin-bottom:10px', text: 'Queries: ' + w.queries.map(q => `${q.q} (${q.status}, ${q.count})`).join(' · ') }));
+    if (!items.web.length) wb.append(el('div', { class: 'empty', text: w.status === 'ok' ? 'No results.' : 'Not run: ' + (w.reason || w.status) }));
+    else wb.append(el('table', {},
+      el('thead', {}, el('tr', {}, el('th', { text: 'Result' }), el('th', { text: 'Decision' }))),
+      el('tbody', {}, items.web.map(r => el('tr', {},
+        el('td', {},
+          el('div', {}, link(r.url, r.title || r.url), r.relevant ? el('span', { class: 'relevant', text: r.matched_on }) : null),
+          el('div', { class: 'muted', style: 'font-size:12px', text: r.description }),
+          el('div', { class: 'mono muted', style: 'font-size:11px', text: r.url })
+        ),
+        el('td', {}, decisionSelect(r))
+      )))
+    ));
+
+    $('report-text').value = c.report_text || '';
+    $('publish-btn').textContent = c.status === 'complete' ? 'Re-publish + re-send link' : 'Publish report';
+    $('publish-btn').disabled = !['paid', 'complete'].includes(c.status);
+    $('cv-raw').textContent = JSON.stringify(c.scan, null, 2);
+  }
+
+  $('save-btn').addEventListener('click', async () => {
+    const note = $('save-note');
+    try {
+      await api('save', { id: current.id, report_text: $('report-text').value, decisions });
+      note.textContent = 'Saved ✓'; note.className = 'note ok';
+    } catch (err) { note.textContent = err.message; note.className = 'note bad'; }
+  });
+
+  $('publish-btn').addEventListener('click', async () => {
+    const again = current.status === 'complete';
+    const msg = again
+      ? 'Re-publish? This creates a NEW private link (the old one stops working) and emails it to the client.'
+      : 'Publish this report? The case will be marked complete and the client will be emailed a private link.';
+    if (!confirm(msg)) return;
+    const note = $('save-note');
+    const btn = $('publish-btn');
+    btn.disabled = true;
+    try {
+      const out = await api('publish', { id: current.id, report_text: $('report-text').value, decisions });
+      current.status = 'complete';
+      note.textContent = out.emailed ? 'Published ✓ and emailed to the client' : 'Published ✓ (email NOT sent — check RESEND_API_KEY; send the link below manually)';
+      note.className = out.emailed ? 'note ok' : 'note bad';
+      const box = $('report-link');
+      box.textContent = '';
+      box.append('Client link: ', link(out.link, out.link));
+      box.classList.remove('hidden');
+      btn.textContent = 'Re-publish + re-send link';
+    } catch (err) {
+      note.textContent = err.message; note.className = 'note bad';
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  if (password) api('login').then(enter).catch(() => signOut());
+})();
+</script>
+</body>
+</html>
