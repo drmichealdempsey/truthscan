@@ -63,3 +63,31 @@ To test real webhooks locally with `npm run dev`:
 2. Client pays → webhook marks it `paid` → client gets a confirmation email.
 3. You open `/admin.html` → **Paid · to do** → open the case, mark each match Confirmed / Not confirmed / Exclude, check the manual platforms, write the report → **Publish report**.
 4. Client is emailed a private `/report.html?case=…&token=…` link (marked `complete`). Re-publishing issues a new link and stops the old one working.
+
+## 9. How to create a client portal
+Client portals are static pages for full investigations. The client pays up front through the normal Stripe/Paystack flow before work starts. Portals never take payment and never show counts or findings that aren't real.
+
+1. **Pick a random file name**, so the link can't be guessed:
+   ```bash
+   node -e "console.log(require('crypto').randomBytes(12).toString('base64url'))"
+   ```
+   This prints something like `q3Zt8mWv1LxkP0aR`. Use at least 12 random characters and never a client's name or case number.
+2. **Copy the template:**
+   ```bash
+   cp client-portals/template.html client-portals/q3Zt8mWv1LxkP0aR.html
+   ```
+3. **Fill the `CONFIG` block** at the top of the new file with real case data only. Every field starts empty:
+   - `caseNumber`, `clientName`, `investigator`, `status`, `openedDate`, `completedDate`
+   - `summary`: plain text, line breaks are kept
+   - `findings`: one entry per real finding (`category`, `title`, `detail`, `source`, `date`, `link`, `confidence` = `confirmed` / `possible` / `not_confirmed`)
+   - `timeline`: only steps that actually happened
+   - `files`: delivered files, each with a private link (e.g. a Supabase signed URL), never a public bucket
+   - `nextSteps`: plain-text guidance
+
+   Empty sections are hidden. While there's no summary, no findings and no files, the client sees: "Your investigator is still working on this case. You will be notified when results are ready."
+4. **Deploy** (commit and merge), then send the client `https://cheattrace.com/client-portals/<file-name>.html`.
+
+Notes:
+- The link is the only protection, so treat it like a password. `/client-portals/` is blocked in `robots.txt` and each page is marked `noindex`.
+- To retire a portal, delete its file and redeploy.
+- Don't put anything in a portal you wouldn't be comfortable defending as accurate.
