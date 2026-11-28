@@ -12,8 +12,8 @@
 | `OPENAI_API_KEY` | yes (existing) | VERA chat |
 | `SUPABASE_URL` | yes | `https://xxxx.supabase.co` |
 | `SUPABASE_SERVICE_ROLE_KEY` | yes | service role key |
-| `STRIPE_SECRET_KEY` | yes | `sk_test_…` first, then `sk_live_…` |
-| `STRIPE_WEBHOOK_SECRET` | yes | `whsec_…` from the webhook endpoint (step 3) |
+| `STRIPE_SECRET_KEY` | optional | `sk_test_…` first, then `sk_live_…`. If empty, the card (USD) option is hidden and checkout is Paystack only |
+| `STRIPE_WEBHOOK_SECRET` | with Stripe | `whsec_…` from the webhook endpoint (step 3) |
 | `PAYSTACK_SECRET_KEY` | yes | `sk_test_…` / `sk_live_…`. Also verifies Paystack webhooks |
 | `TINEYE_API_KEY` | optional | reverse image search; skipped cleanly if empty |
 | `BRAVE_SEARCH_API_KEY` | optional | web search; skipped cleanly if empty |
@@ -49,6 +49,7 @@ Requires Node 20+. No `npm install` needed: there are no dependencies.
 npm test             # end-to-end test of the whole flow with in-memory fakes (no keys)
 npm test -- --live   # same, but probes the real platforms
 npm run dev:mock     # click through the site at http://localhost:3000 with fake services
+                     #   add `-- --no-stripe` to see the Paystack-only page
                      #   fake checkout at /__mock/pay, sent emails at /__mock/emails
                      #   admin password: correct horse battery staple
 npm run dev          # real services: cp .env.example .env.local, fill in TEST keys

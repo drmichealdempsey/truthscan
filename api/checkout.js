@@ -6,7 +6,7 @@ import { json, fail, handle, originAllowed, readJson, requireEnv, HttpError } fr
 import { dbUpdate, enc } from './_lib/supabase.js';
 import { caseWithToken } from './_lib/cases.js';
 import { randomToken } from './_lib/crypto.js';
-import { SETTINGS, publicPricing, siteUrl } from './_config/settings.js';
+import { SETTINGS, publicPricing, paymentOptions, siteUrl } from './_config/settings.js';
 
 export const GET = handle(async () => json({ pricing: publicPricing() }));
 
@@ -18,6 +18,20 @@ export const POST = handle(async (req) => {
   if (!body) return fail('Invalid request.');
   const { case_id, token, provider } = body;
   if (!['stripe', 'paystack'].includes(provider)) return fail('Choose a payment method.');
+
+  /* refuse an unconfigured provider up front with a clear message, before touching the case */
+  const available = paymentOptions();
+  if (!available[provider]) {
+    console.error(`Checkout requested ${provider} but its secret key is not set`);
+    const msg = provider === 'stripe'
+      ? (available.paystack
+          ? 'Card payment in USD is not available yet. Please choose Naira (Paystack).'
+          : 'Card payment is not available yet. Please contact admin@cheattrace.com.')
+      : (available.stripe
+          ? 'Naira payment is not available yet. Please choose Card (USD).'
+          : 'Naira payment is not available yet. Please contact admin@cheattrace.com.');
+    return json({ error: msg, code: 'provider_unavailable', payments: available }, 503);
+  }
 
   const row = await caseWithToken(case_id, token, 'client_token_hash', 'id,status,client_email');
   if (row.status !== 'scanned_unpaid') return json({ already_paid: true });

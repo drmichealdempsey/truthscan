@@ -24,6 +24,12 @@ let mock = null;
 if (MOCK) {
   const m = await import('./mock-services.mjs');
   Object.assign(process.env, m.MOCK_ENV);
+  /* --no-stripe: behave like a deploy without Stripe keys (Paystack only) */
+  if (process.argv.includes('--no-stripe')) {
+    delete process.env.STRIPE_SECRET_KEY;
+    delete process.env.STRIPE_WEBHOOK_SECRET;
+    console.log('Stripe disabled (--no-stripe): Paystack only');
+  }
   mock = { ...m, state: m.installMocks({ live: process.argv.includes('--live') }) };
   console.log('MOCK MODE: Supabase, Stripe, Paystack, Resend, TinEye and Brave are faked in memory');
   console.log(`admin password: ${m.MOCK_ENV.ADMIN_PASSWORD}`);

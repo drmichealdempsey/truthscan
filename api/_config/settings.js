@@ -52,6 +52,15 @@ export function siteUrl() {
   return (process.env.SITE_URL || SETTINGS.siteUrl).replace(/\/+$/, '');
 }
 
+/* which payment providers have keys set. Stripe is optional: without
+   STRIPE_SECRET_KEY the page only offers Paystack. */
+export function paymentOptions() {
+  return {
+    stripe:   Boolean(process.env.STRIPE_SECRET_KEY),
+    paystack: Boolean(process.env.PAYSTACK_SECRET_KEY)
+  };
+}
+
 export function publicPricing() {
   return {
     usd: { amount: SETTINGS.priceUsdCents, display: '$' + (SETTINGS.priceUsdCents / 100).toFixed(2) },

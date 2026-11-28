@@ -290,6 +290,37 @@ await step('paystack webhook rejects a bad signature, accepts a good one', async
 });
 
 /* ── optional keys missing ── */
+await step('without STRIPE_SECRET_KEY: status hides Stripe, checkout refuses it clearly, Paystack still works', async () => {
+  const saved = process.env.STRIPE_SECRET_KEY;
+  delete process.env.STRIPE_SECRET_KEY;
+  try {
+    let r = await call(status.GET, req('/api/status'));
+    assert.equal(r.status, 200);
+    assert.deepEqual(r.body.payments, { stripe: false, paystack: true });
+
+    const s = await call(scan.POST, req('/api/scan', { method: 'POST', headers: { 'x-forwarded-for': '10.0.0.4' }, body: { ...subject, usernames: {}, photo: null } }));
+    assert.equal(s.status, 200);
+    const stripeBefore = stripeCalls.length;
+    r = await call(checkout.POST, req('/api/checkout', { method: 'POST', body: { case_id: s.body.case_id, token: s.body.token, provider: 'stripe' } }));
+    assert.equal(r.status, 503);
+    assert.equal(r.body.code, 'provider_unavailable');
+    assert.match(r.body.error, /Paystack/);
+    assert.equal(stripeCalls.length, stripeBefore, 'Stripe API never called');
+
+    r = await call(checkout.POST, req('/api/checkout', { method: 'POST', body: { case_id: s.body.case_id, token: s.body.token, provider: 'paystack' } }));
+    assert.equal(r.status, 200);
+    assert.ok(r.body.url);
+
+    r = await call(status.GET, req(`/api/status?case=${s.body.case_id}&token=${s.body.token}`));
+    assert.equal(r.body.status, 'scanned_unpaid');
+    assert.equal(r.body.payments.stripe, false);
+  } finally {
+    process.env.STRIPE_SECRET_KEY = saved;
+  }
+  const r = await call(status.GET, req('/api/status'));
+  assert.deepEqual(r.body.payments, { stripe: true, paystack: true });
+});
+
 await step('missing TinEye / Brave keys skip those steps cleanly', async () => {
   const saved = [process.env.TINEYE_API_KEY, process.env.BRAVE_SEARCH_API_KEY];
   delete process.env.TINEYE_API_KEY;

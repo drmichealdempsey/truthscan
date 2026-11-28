@@ -604,11 +604,11 @@ footer { background: var(--bg); border-top: 1px solid var(--border); padding: 2.
             <li id="unlock-delivery">A written report, sent to your email</li>
           </ul>
           <div class="pay-opts">
-            <label class="pay-opt">
+            <label class="pay-opt" id="opt-stripe">
               <input type="radio" name="provider" value="stripe" checked>
               <div><b>Card · USD <span id="price-usd"></span></b><span>US, UK and international cards via Stripe</span></div>
             </label>
-            <label class="pay-opt">
+            <label class="pay-opt" id="opt-paystack">
               <input type="radio" name="provider" value="paystack">
               <div><b>Naira · NGN <span id="price-ngn"></span></b><span>Nigerian cards, bank &amp; transfer via Paystack</span></div>
             </label>
@@ -713,9 +713,42 @@ footer { background: var(--bg); border-top: 1px solid var(--border); padding: 2.
   fetch('/api/checkout').then(r => r.json()).then(d => {
     if (!d.pricing) return;
     state.pricing = d.pricing;
-    $('hero-price').textContent = `Full results + manual check: ${d.pricing.usd.display} / ${d.pricing.ngn.display}`;
+    renderHeroPrice();
     applyPricing();
   }).catch(() => {});
+
+  /* ── payment options: only offer providers the server has keys for ── */
+  fetch('/api/status').then(r => r.json()).then(d => { if (d.payments) applyPayments(d.payments); }).catch(() => {});
+
+  function renderHeroPrice() {
+    if (!state.pricing) return;
+    const p = state.payments || { stripe: true, paystack: true };
+    const prices = [p.stripe && state.pricing.usd.display, p.paystack && state.pricing.ngn.display].filter(Boolean);
+    if (prices.length) $('hero-price').textContent = `Full results + manual check: ${prices.join(' / ')}`;
+  }
+
+  function applyPayments(p) {
+    state.payments = p;
+    renderHeroPrice();
+    const opts = { stripe: $('opt-stripe'), paystack: $('opt-paystack') };
+    for (const [name, label] of Object.entries(opts)) {
+      label.classList.toggle('hidden', !p[name]);
+      const input = label.querySelector('input');
+      input.disabled = !p[name];
+      if (!p[name]) input.checked = false;
+    }
+    const first = ['stripe', 'paystack'].find(n => p[n]);
+    if (first && !document.querySelector('input[name=provider]:checked')) {
+      opts[first].querySelector('input').checked = true;
+    }
+    const none = !first;
+    $('pay-btn').disabled = none;
+    if (none) {
+      $('pay-err').textContent = 'Online payment is not available yet. Please contact admin@cheattrace.com.';
+      $('pay-err').classList.add('show');
+    }
+    updatePayButton();
+  }
 
   function applyPricing() {
     if (!state.pricing) return;
@@ -1007,7 +1040,8 @@ footer { background: var(--bg); border-top: 1px solid var(--border); padding: 2.
   }
 
   function selectedProvider() {
-    return document.querySelector('input[name=provider]:checked').value;
+    const el = document.querySelector('input[name=provider]:checked');
+    return el ? el.value : null;
   }
   function updatePayButton() {
     const price = state.pricing ? (selectedProvider() === 'paystack' ? state.pricing.ngn.display : state.pricing.usd.display) : '';
@@ -1032,6 +1066,7 @@ footer { background: var(--bg); border-top: 1px solid var(--border); padding: 2.
       });
       const data = await res.json().catch(() => ({}));
       if (data.already_paid) return showPaid(state.caseId, 'paid');
+      if (data.payments) applyPayments(data.payments);
       if (!res.ok || !data.url) throw new Error(data.error || 'Checkout is unavailable right now. Please try again.');
       if (typeof gtag === 'function') gtag('event', 'begin_checkout', { method: selectedProvider() });
       window.location.href = data.url;
