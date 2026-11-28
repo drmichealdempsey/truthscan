@@ -2,9 +2,9 @@
 
 ## 0. How it works now: leads, not payments
 Online payment is **off**. `api/_config/settings.js` has `PAYMENTS_ENABLED: false`, so:
-1. The client runs the free instant scan and sees the honest counts.
+1. The client runs the free instant scan and sees the honest counts. You get a **scan email** through Formspree ("New Profile Check scan: PC-…") with the case ID, client email, person searched, usernames, photo yes/no, the counts for each check and a link to the case. The photo itself is never sent.
 2. They click **Get the full results — speak to an investigator** and leave their name, email, optional phone number, preferred contact method (Email or Text message; the phone number is required for Text message) and a message.
-3. The case is saved with status `lead`, and the details are sent to you through Formspree (form `xkolgbbg`, the same as the homepage contact form), so they arrive in your inbox with a link straight to the case in `/admin.html`.
+3. The case is saved with status `lead`, and a second email (the **lead email**) is sent to you through Formspree (form `xkolgbbg`, the same as the homepage contact form), so they arrive in your inbox with a link straight to the case in `/admin.html`.
 4. You contact them, then mark the case **contacted** and later **closed** in the admin page.
 
 No price, checkout or payment text is shown anywhere while the switch is off. The Stripe/Paystack code is still in the repo: set `PAYMENTS_ENABLED: true` (and the payment keys below) to bring the paid flow back. Also restore the payment section in `terms.html` (it's kept there as a comment) and the VERA Profile Check paragraph in `index.html`.
@@ -24,6 +24,7 @@ No price, checkout or payment text is shown anywhere while the switch is off. Th
 | `STRIPE_SECRET_KEY` | only with payments on | `sk_test_…` first, then `sk_live_…`. If empty, the card (USD) option is hidden and checkout is Paystack only |
 | `STRIPE_WEBHOOK_SECRET` | with Stripe | `whsec_…` from the webhook endpoint (step 3) |
 | `PAYSTACK_SECRET_KEY` | only with payments on | `sk_test_…` / `sk_live_…`. Also verifies Paystack webhooks |
+| `FORMSPREE_SCAN_FORM_ID` | optional | Formspree form for the scan emails (one per completed scan). If empty, scans go to the default form `xkolgbbg`. Use a separate form if you want to filter scans from leads |
 | `FORMSPREE_FORM_ID` | optional | overrides the lead notification form (default `xkolgbbg`, set in `settings.js`) |
 | `TINEYE_API_KEY` | optional | reverse image search; skipped cleanly if empty |
 | `BRAVE_SEARCH_API_KEY` | optional | web search; skipped cleanly if empty |
@@ -59,7 +60,7 @@ Requires Node 20+. No `npm install` needed: there are no dependencies.
 npm test             # end-to-end test of the whole flow with in-memory fakes (no keys)
 npm test -- --live   # same, but probes the real platforms
 npm run dev:mock     # click through the site at http://localhost:3000 with fake services
-                     #   lead notifications (fake Formspree) and emails at /__mock/emails
+                     #   scan + lead notifications (fake Formspree) and emails at /__mock/emails
                      #   add `-- --payments` to try the paid flow (plus `--no-stripe` for Paystack only)
                      #   admin password: correct horse battery staple
 npm run dev          # real services: cp .env.example .env.local, fill in TEST keys
@@ -70,13 +71,15 @@ To test real webhooks locally with `npm run dev`:
 - Paystack: expose port 3000 with a tunnel (e.g. `ngrok http 3000`) and set the test webhook URL to `<tunnel>/api/webhook`
 
 ## 8. Using it
-1. Client runs a scan at `/profile-check.html` → case saved as `scanned_unpaid`.
+1. Client runs a scan at `/profile-check.html` → case saved as `scanned_unpaid` → you get the scan email. The case page shows "Scan notified: yes / NO".
 2. Client asks to speak to an investigator → case becomes `lead`, you get the Formspree email (with an "admin_link" straight to the case), and the client sees "Thank you. An investigator will contact you within 24 hours." The Google Ads lead conversion fires at this point.
 3. Open `/admin.html` → **Leads · to contact**. Each case shows the contact details and the full scan (every platform, image match and web result) so you know what was found before you call.
 4. After you reach them, click **Mark contacted**; when you're done, **Mark closed** (this also starts the 30-day photo deletion clock).
 5. Optional: mark each match Confirmed / Not confirmed / Exclude, write a report and **Publish report**. The client is emailed a private `/report.html?case=…&token=…` link if Resend is set up; otherwise the admin page shows the link for you to send yourself. Re-publishing issues a new link and stops the old one working.
 
-If the Formspree email ever fails, the lead is still saved and the case page says "Notified by email: NO".
+If a Formspree email ever fails, nothing is lost: the scan or lead is still saved, and the case page says "Scan notified: NO" or "Notified by email: NO". Formspree's free plan has a monthly submission limit, and every scan now uses one, so check your plan if scans are frequent.
+
+**Run the latest `supabase/profile-check.sql`** after updating: it adds the `scan_notified` column. Until you do, scans and emails still work, but the case page shows "Scan notified: unknown".
 
 ## 9. How to create a client portal
 Client portals are static pages for full investigations. Any fee is agreed with the client directly before work starts. Portals never take payment and never show counts or findings that aren't real.

@@ -3,7 +3,8 @@
 
 import { json, fail, handle, originAllowed, clientIp, readJson, requireEnv, HttpError } from './_lib/http.js';
 import { newCaseId, randomToken, sha256Hex } from './_lib/crypto.js';
-import { dbInsert, storageUpload } from './_lib/supabase.js';
+import { dbInsert, dbUpdate, storageUpload, enc } from './_lib/supabase.js';
+import { notifyScan } from './_lib/notify.js';
 import { isLimited, recordHit } from './_lib/ratelimit.js';
 import { checkUsernames, reverseImageSearch, webSearch } from './_lib/scan.js';
 import { SETTINGS, publicPricing } from './_config/settings.js';
@@ -54,6 +55,15 @@ export const POST = handle(async (req) => {
     });
     if (!conflict) break;
     if (attempt === 1) throw new HttpError('Could not save your case. Please try again.', 500);
+  }
+
+  /* tell the investigator team (Formspree). Never allowed to break the scan:
+     notifyScan never throws, and recording the result is best effort. */
+  const sent = await notifyScan({ id: caseId, client_email: input.email, subject: input.subject, photo_path: photoPath, preview });
+  try {
+    await dbUpdate('profile_check_cases', `id=eq.${enc(caseId)}`, { scan_notified: sent.ok });
+  } catch (err) {
+    console.error('Could not record scan_notified (has the latest profile-check.sql been run?):', err.message);
   }
 
   return json({

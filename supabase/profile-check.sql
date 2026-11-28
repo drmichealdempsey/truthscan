@@ -42,6 +42,8 @@ alter table public.profile_check_cases add column if not exists lead         jso
 alter table public.profile_check_cases add column if not exists lead_at      timestamptz;
 alter table public.profile_check_cases add column if not exists contacted_at timestamptz;
 alter table public.profile_check_cases add column if not exists closed_at    timestamptz;
+-- scan notification to the investigator team (Formspree): true = sent, false = failed
+alter table public.profile_check_cases add column if not exists scan_notified boolean;
 alter table public.profile_check_cases drop constraint if exists profile_check_cases_status_check;
 alter table public.profile_check_cases add constraint profile_check_cases_status_check
   check (status in ('scanned_unpaid', 'lead', 'contacted', 'closed', 'paid', 'complete'));

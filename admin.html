@@ -398,6 +398,7 @@ textarea#report-text { width: 100%; min-height: 260px; resize: vertical; line-he
       ['Client email', c.client_email],
       ['Scanned', fmt(c.created_at)],
       ...(c.paid_at ? [['Paid', `${fmt(c.paid_at)} · ${c.payment_provider} · ${c.currency?.toUpperCase()} ${(c.amount / 100).toFixed(2)}`]] : []),
+      ['Scan notified', c.scan_notified === true ? 'yes (Formspree)' : c.scan_notified === false ? 'NO: Formspree failed' : 'unknown (older scan, or run the latest SQL)'],
       ['Report published', c.completed_at ? fmt(c.completed_at) : 'no'],
       ['Photo deletes', c.photo_deleted_at ? 'deleted ' + fmt(c.photo_deleted_at) : (c.photo_delete_after ? fmt(c.photo_delete_after) : (c.photo_path ? '30 days after publish or close' : 'no photo'))]
     ]);

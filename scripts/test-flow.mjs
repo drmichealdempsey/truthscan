@@ -19,6 +19,8 @@ const ORIGIN = 'http://localhost:3000';
 Object.assign(process.env, MOCK_ENV);
 const mocks = installMocks({ live: LIVE });
 const { db, bucket, emails, stripeCalls, paystackCalls, formspree } = mocks;
+const leadPosts = () => formspree.filter(f => f.body.source === 'Profile Check lead');
+const scanPosts = () => formspree.filter(f => f.body.source === 'Profile Check scan');
 
 /* ═════════ handlers ═════════ */
 
@@ -115,6 +117,82 @@ await step('lead: scan returns real counts and no pricing', async () => {
   assert.equal(L.preview.web.results, 2);
 });
 
+await step('scan notification: sent once to the default form, with counts and no photo', async () => {
+  const posts = scanPosts().filter(f => f.body.case_id === L.case_id);
+  assert.equal(posts.length, 1);
+  const f = posts[0];
+  assert.equal(f.path, '/f/xkolgbbg', 'falls back to the existing form');
+  const b = f.body;
+  assert.equal(b._subject, `New Profile Check scan: ${L.case_id}`);
+  assert.equal(b.client_email, 'client@example.com');
+  assert.equal(b.person_searched, 'Jane, age 29, Austin, Texas, United States');
+  assert.equal(b.usernames_entered, 'instagram: @janedoe_88 · tiktok: @JaneDoe_88');
+  assert.equal(b.photo_uploaded, 'yes');
+  if (!LIVE) assert.match(b.username_check, /^Username matches: 3 on 3 platforms \(\d+ checked automatically, 5 need a manual check\)$/);
+  assert.equal(b.image_search, 'Image matches: 1');
+  assert.equal(b.web_search, 'Relevant web results: 2');
+  assert.equal(b.admin_link, `http://localhost:3000/admin.html?case=${L.case_id}`);
+  const raw = JSON.stringify(f.body);
+  assert.ok(raw.length < 2000 && !raw.includes(subject.photo.data.slice(0, 40)), 'photo is never sent');
+  assert.ok(!('email' in b), 'scan email has no reply-to: the client has not asked to be contacted');
+  assert.equal(db.profile_check_cases.find(x => x.id === L.case_id).scan_notified, true);
+});
+
+await step('scan notification: skipped checks are labelled, FORMSPREE_SCAN_FORM_ID is used when set', async () => {
+  process.env.FORMSPREE_SCAN_FORM_ID = 'scanform1';
+  const saved = process.env.TINEYE_API_KEY;
+  delete process.env.TINEYE_API_KEY;
+  try {
+    const r = await call(scan.POST, req('/api/scan', { method: 'POST', headers: { 'x-forwarded-for': '10.1.1.1' }, body: { ...subject, usernames: {} } }));
+    assert.equal(r.status, 200);
+    const f = scanPosts().at(-1);
+    assert.equal(f.body.case_id, r.body.case_id);
+    assert.equal(f.path, '/f/scanform1');
+    assert.equal(f.body.usernames_entered, '(none)');
+    assert.equal(f.body.photo_uploaded, 'yes');
+    assert.equal(f.body.username_check, 'Username matches: skipped (no usernames)');
+    assert.equal(f.body.image_search, 'Image matches: skipped (not set up)');
+  } finally {
+    delete process.env.FORMSPREE_SCAN_FORM_ID;
+    process.env.TINEYE_API_KEY = saved;
+  }
+  const r = await call(scan.POST, req('/api/scan', { method: 'POST', headers: { 'x-forwarded-for': '10.1.1.2' }, body: { ...subject, usernames: {}, photo: null } }));
+  assert.equal(scanPosts().at(-1).path, '/f/xkolgbbg');
+  assert.equal(scanPosts().at(-1).body.photo_uploaded, 'no');
+  assert.equal(scanPosts().at(-1).body.image_search, 'Image matches: skipped (no photo)');
+  assert.equal(scanPosts().at(-1).body.case_id, r.body.case_id);
+});
+
+await step('scan notification: Formspree down → scan still works, saved with scan_notified false', async () => {
+  mocks.formspreeFail = true;
+  let r;
+  try {
+    r = await call(scan.POST, req('/api/scan', { method: 'POST', headers: { 'x-forwarded-for': '10.1.1.3' }, body: { ...subject, usernames: {}, photo: null } }));
+  } finally {
+    mocks.formspreeFail = false;
+  }
+  assert.equal(r.status, 200);
+  assert.ok(r.body.preview);
+  const row = db.profile_check_cases.find(x => x.id === r.body.case_id);
+  assert.equal(row.status, 'scanned_unpaid');
+  assert.equal(row.scan_notified, false);
+  const a = await adminCall({ action: 'get', id: r.body.case_id });
+  assert.equal(a.body.case.scan_notified, false, 'admin sees it');
+});
+
+await step('scan notification: database without the scan_notified column → scan still works', async () => {
+  mocks.missingColumns.add('scan_notified');
+  let r;
+  try {
+    r = await call(scan.POST, req('/api/scan', { method: 'POST', headers: { 'x-forwarded-for': '10.1.1.4' }, body: { ...subject, usernames: {}, photo: null } }));
+  } finally {
+    mocks.missingColumns.delete('scan_notified');
+  }
+  assert.equal(r.status, 200);
+  assert.ok(db.profile_check_cases.find(x => x.id === r.body.case_id), 'case saved');
+  assert.equal(scanPosts().at(-1).body.case_id, r.body.case_id, 'email still sent');
+});
+
 await step('lead: validates name, email, phone and token', async () => {
   const base = { case_id: L.case_id, token: L.token, name: 'Sam Client', email: 'sam@example.com', contact_method: 'email' };
   let r = await leadReq({ ...base, name: '' });
@@ -134,7 +212,7 @@ await step('lead: validates name, email, phone and token', async () => {
   assert.equal(r.status, 404);
   r = await call(lead.POST, req('/api/lead', { method: 'POST', body: base, headers: { origin: 'https://evil.test' } }));
   assert.equal(r.status, 403);
-  assert.equal(formspree.length, 0, 'nothing sent for invalid requests');
+  assert.equal(leadPosts().length, 0, 'nothing sent for invalid requests');
   assert.equal(db.profile_check_cases.find(x => x.id === L.case_id).status, 'scanned_unpaid');
 });
 
@@ -144,6 +222,7 @@ await step('lead: saved as "lead" and sent to Formspree with everything needed t
     phone: '+234 803 123 4567', contact_method: 'text', message: 'Evenings are best.' });
   assert.equal(r.status, 200, JSON.stringify(r.body));
   assert.equal(r.body.ok, true);
+  assert.equal(scanPosts().filter(f => f.body.case_id === L.case_id).length, 1, 'lead does not re-send the scan email');
 
   const row = db.profile_check_cases.find(x => x.id === L.case_id);
   assert.equal(row.status, 'lead');
@@ -152,8 +231,8 @@ await step('lead: saved as "lead" and sent to Formspree with everything needed t
   assert.deepEqual(row.lead, { name: 'Sam Client', email: 'sam@example.com', phone: '+234 803 123 4567',
     contact_method: 'text', message: 'Evenings are best.', notified: true });
 
-  assert.equal(formspree.length, 1);
-  const f = formspree[0];
+  assert.equal(leadPosts().length, 1);
+  const f = leadPosts()[0];
   assert.equal(f.path, '/f/xkolgbbg');
   assert.equal(f.headers.Accept, 'application/json');
   const b = f.body;
@@ -178,7 +257,7 @@ await step('lead: a second submit is accepted but not re-sent', async () => {
   const r = await leadReq({ case_id: L.case_id, token: L.token, name: 'Sam Client', email: 'sam@example.com', contact_method: 'email' });
   assert.equal(r.status, 200);
   assert.equal(r.body.already, true);
-  assert.equal(formspree.length, 1);
+  assert.equal(leadPosts().length, 1);
 });
 
 let Z;
@@ -196,9 +275,9 @@ await step('lead: zero-result scan, no RESEND_API_KEY, client emails skipped cle
     r = await leadReq({ case_id: Z.case_id, token: Z.token, name: 'Ada', email: 'ada@example.com', contact_method: 'email' });
     assert.equal(r.status, 200);
     assert.equal(emails.length, before, 'no Resend call without a key');
-    assert.equal(formspree.at(-1).body.client_phone, '(not given)');
-    assert.equal(formspree.at(-1).body.preferred_contact, 'Email');
-    assert.match(formspree.at(-1).body.preview_counts, /Username matches: not run \(skipped\) · Image matches: not run \(skipped\) · Relevant web results: 0/);
+    assert.equal(leadPosts().at(-1).body.client_phone, '(not given)');
+    assert.equal(leadPosts().at(-1).body.preferred_contact, 'Email');
+    assert.match(leadPosts().at(-1).body.preview_counts, /Username matches: not run \(skipped\) · Image matches: not run \(skipped\) · Relevant web results: 0/);
   } finally {
     process.env.RESEND_API_KEY = saved;
   }

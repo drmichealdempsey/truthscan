@@ -31,6 +31,7 @@ export function installMocks({ live = false } = {}) {
     emails: [],
     formspree: [],        /* lead notifications posted to Formspree */
     formspreeFail: false, /* set true to simulate a Formspree outage */
+    missingColumns: new Set(), /* columns the fake database rejects, like a schema that wasn't migrated */
     stripeCalls: [],
     paystackCalls: [],
     sessions: new Map()   /* fake hosted-checkout sessions, by id */
@@ -172,6 +173,8 @@ export function installMocks({ live = false } = {}) {
     }
     if (method === 'PATCH') {
       const patch = JSON.parse(init.body);
+      const bad = Object.keys(patch).find(k => state.missingColumns.has(k));
+      if (bad) return reply({ code: 'PGRST204', message: `Could not find the '${bad}' column` }, 400);
       const rows = table.filter(match);
       rows.forEach(r => Object.assign(r, patch, { updated_at: new Date().toISOString() }));
       return reply(rows.map(r => structuredClone(r)));
