@@ -595,7 +595,7 @@ footer { background: var(--bg); border-top: 1px solid var(--border); padding: 2.
         <div class="disclaimer">Matches are possible matches from public sources and may not be the same person. Confirm before acting.</div>
 
         <div class="unlock">
-          <h3 id="unlock-title">Unlock full results + manual deep check</h3>
+          <h3 id="unlock-title">Unlock full details + manual review</h3>
           <p id="unlock-copy"></p>
           <ul>
             <li>Every platform, link and web result behind the numbers above</li>
@@ -613,7 +613,7 @@ footer { background: var(--bg); border-top: 1px solid var(--border); padding: 2.
               <div><b>Naira · NGN <span id="price-ngn"></span></b><span>Nigerian cards, bank &amp; transfer via Paystack</span></div>
             </label>
           </div>
-          <button type="button" class="btn-solid" id="pay-btn">Unlock full results + manual deep check</button>
+          <button type="button" class="btn-solid" id="pay-btn">Unlock full details + manual review</button>
           <div class="err" id="pay-err"></div>
           <div class="secure">🔒 Secure checkout. We never see your card details.</div>
         </div>
@@ -690,7 +690,7 @@ footer { background: var(--bg); border-top: 1px solid var(--border); padding: 2.
       <li><a href="/#contact">Contact</a></li>
     </ul>
     <div class="foot-copy">
-      <span>© 2024 CheatTrace. All rights reserved. All investigations are conducted ethically and legally.</span>
+      <span>© 2026 CheatTrace. All rights reserved. All investigations are conducted ethically and legally.</span>
       <span><a href="mailto:admin@cheattrace.com">admin@cheattrace.com</a></span>
     </div>
   </div>
@@ -978,7 +978,7 @@ footer { background: var(--bg); border-top: 1px solid var(--border); padding: 2.
       const g = document.createElement('span'); g.className = 'g';
       g.textContent = plural(total, 'possible match', 'possible matches');
       h.append(g, ' found in public sources');
-      $('unlock-title').textContent = 'Unlock full results + manual deep check';
+      $('unlock-title').textContent = 'Unlock full details + manual review';
       $('unlock-copy').textContent = 'See exactly where each match was found. An investigator then checks every hit by hand and tells you which ones really look like the same person.';
     }
     $('res-case').textContent = '';
@@ -1011,7 +1011,7 @@ footer { background: var(--bg); border-top: 1px solid var(--border); padding: 2.
   }
   function updatePayButton() {
     const price = state.pricing ? (selectedProvider() === 'paystack' ? state.pricing.ngn.display : state.pricing.usd.display) : '';
-    const label = state.zero ? 'Get the manual deep check' : 'Unlock full results + manual deep check';
+    const label = state.zero ? 'Get the manual deep check' : 'Unlock full details + manual review';
     $('pay-btn').textContent = price ? `${label} · ${price}` : label;
   }
   document.querySelectorAll('input[name=provider]').forEach(r => r.addEventListener('change', updatePayButton));
