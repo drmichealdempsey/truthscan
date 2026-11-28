@@ -341,7 +341,7 @@ body.payments-on .lead-only { display: none !important; }
 .pay-opt b { display: block; font-family: var(--mono); font-size: 13px; color: var(--text); }
 .pay-opt span { font-size: 12px; color: var(--muted); }
 #pay-btn, #lead-open, #lead-submit { width: 100%; }
-.method-opts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.method-opts { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
 .method-opts .pay-opt { align-items: center; padding: 11px 12px; }
 .method-opts .pay-opt input { margin-top: 0; }
 .method-opts .pay-opt b { font-size: 12px; }
@@ -633,15 +633,14 @@ footer { background: var(--bg); border-top: 1px solid var(--border); padding: 2.
               </div>
             </div>
             <div class="field">
-              <label for="l-phone">Phone or WhatsApp <span class="opt">(optional, with country code)</span></label>
+              <label for="l-phone">Phone number <span class="opt">(optional, with country code)</span></label>
               <input type="tel" id="l-phone" maxlength="24" autocomplete="tel" placeholder="+1 555 123 4567">
             </div>
             <fieldset>
               <legend>How should we contact you?</legend>
               <div class="method-opts">
                 <label class="pay-opt"><input type="radio" name="contact_method" value="email" checked><b>Email</b></label>
-                <label class="pay-opt"><input type="radio" name="contact_method" value="phone"><b>Phone call</b></label>
-                <label class="pay-opt"><input type="radio" name="contact_method" value="whatsapp"><b>WhatsApp</b></label>
+                <label class="pay-opt"><input type="radio" name="contact_method" value="text"><b>Text message</b></label>
               </div>
             </fieldset>
             <div class="field">
@@ -1203,7 +1202,7 @@ footer { background: var(--bg); border-top: 1px solid var(--border); padding: 2.
     };
     const local = !payload.name ? 'Please enter your name.'
       : !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(payload.email) ? 'Please enter a valid email address.'
-      : (method !== 'email' && !payload.phone) ? 'Please add a phone or WhatsApp number so we can reach you that way.'
+      : (method === 'text' && !payload.phone) ? 'Please add your phone number so we can text you.'
       : '';
     if (local) { err.textContent = local; err.classList.add('show'); return; }
 

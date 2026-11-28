@@ -245,6 +245,7 @@ textarea#report-text { width: 100%; min-height: 260px; resize: vertical; line-he
   let current = null;   /* the open case */
   let decisions = {};
   let filter = 'lead';
+  const METHOD = { email: 'Email', text: 'Text message' };
   const deepLink = new URLSearchParams(location.search).get('case');
 
   try { password = sessionStorage.getItem('ct_admin_pw') || ''; } catch {}
@@ -339,7 +340,7 @@ textarea#report-text { width: 100%; min-height: 260px; resize: vertical; line-he
           el('td', { class: 'hide-sm muted' },
             ld.name ? el('div', { style: 'color:var(--text)', text: ld.name }) : null,
             el('div', { text: c.client_email }),
-            ld.phone ? el('div', { text: `${ld.phone} · ${ld.contact_method}` }) : (ld.contact_method ? el('div', { text: ld.contact_method }) : null)),
+            ld.phone ? el('div', { text: `${ld.phone} · ${METHOD[ld.contact_method] || ld.contact_method}` }) : (ld.contact_method ? el('div', { text: METHOD[ld.contact_method] || ld.contact_method }) : null)),
           el('td', { class: 'hide-sm mono muted', text: pv }),
           el('td', {}, el('span', { class: 'pill ' + c.status, text: c.status.replace('_', ' ') })),
           el('td', { class: 'hide-sm muted', text: fmt(c.lead_at || c.paid_at || c.created_at) })
@@ -487,7 +488,7 @@ textarea#report-text { width: 100%; min-height: 260px; resize: vertical; line-he
   }
 
   const LEAD_STATUSES = ['lead', 'contacted', 'closed'];
-  const METHOD = { email: 'Email', phone: 'Phone call', whatsapp: 'WhatsApp' };
+
   function renderLead(c) {
     const card = $('cv-lead-card');
     const ld = c.lead;
@@ -495,12 +496,11 @@ textarea#report-text { width: 100%; min-height: 260px; resize: vertical; line-he
     if (!ld) return;
     $('cv-lead-when').textContent = 'requested ' + fmt(c.lead_at);
     const tel = ld.phone ? ld.phone.replace(/[^0-9+]/g, '') : '';
-    const phone = ld.phone ? el('span', {}, el('a', { href: 'tel:' + tel, text: ld.phone }),
-      ' · ', el('a', { href: 'https://wa.me/' + tel.replace(/^\+/, ''), target: '_blank', rel: 'noopener noreferrer', text: 'WhatsApp ↗' })) : 'not given';
+    const phone = ld.phone ? el('span', {}, ld.phone, ' · ', el('a', { href: 'sms:' + tel, text: 'Send a text ↗' })) : 'not given';
     kv($('cv-lead'), [
       ['Name', ld.name],
       ['Email', el('a', { href: 'mailto:' + ld.email, text: ld.email })],
-      ['Phone / WhatsApp', phone],
+      ['Phone number', phone],
       ['Preferred contact', METHOD[ld.contact_method] || ld.contact_method],
       ['Message', ld.message ? el('div', { class: 'lead-msg', text: ld.message }) : 'none'],
       ['Notified by email', ld.notified ? 'yes (Formspree)' : 'NO: Formspree failed, check this lead manually'],

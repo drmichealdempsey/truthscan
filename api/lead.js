@@ -2,7 +2,7 @@
    Saves their contact details on the case (status "lead"), notifies the owner through
    Formspree, and sends the client a short confirmation email if Resend is configured.
 
-   Body: { case_id, token, name, email, phone?, contact_method: email|phone|whatsapp, message? } */
+   Body: { case_id, token, name, email, phone?, contact_method: email|text, message? } */
 
 import { json, fail, handle, originAllowed, clientIp, readJson, requireEnv, HttpError } from './_lib/http.js';
 import { dbUpdate, enc } from './_lib/supabase.js';
@@ -14,7 +14,7 @@ import { sendEmail, leadEmail } from './_lib/email.js';
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const PHONE_RE = /^\+?[0-9 ()\-.]{6,24}$/;
 const NAME_RE = /^[\p{L}][\p{L}' .-]{0,79}$/u;
-const METHODS = ['email', 'phone', 'whatsapp'];
+const METHODS = ['email', 'text'];   /* text = text message (SMS) */
 const LEAD_STATUSES = ['lead', 'contacted', 'closed'];
 
 export const POST = handle(async (req) => {
@@ -61,9 +61,10 @@ function validate(b) {
   const email = str(b.email, 254).toLowerCase();
   if (!EMAIL_RE.test(email)) throw new HttpError('Please enter a valid email address.');
   const phone = str(b.phone, 24);
-  if (phone && !PHONE_RE.test(phone)) throw new HttpError('Please enter a valid phone or WhatsApp number, with country code.');
-  const contact_method = METHODS.includes(b.contact_method) ? b.contact_method : 'email';
-  if (contact_method !== 'email' && !phone) throw new HttpError('Please add a phone or WhatsApp number so we can reach you that way.');
+  if (phone && !PHONE_RE.test(phone)) throw new HttpError('Please enter a valid phone number, with country code.');
+  const contact_method = b.contact_method ?? 'email';
+  if (!METHODS.includes(contact_method)) throw new HttpError('Please choose email or text message.');
+  if (contact_method === 'text' && !phone) throw new HttpError('Please add your phone number so we can text you.');
   const message = typeof b.message === 'string' ? b.message.trim().slice(0, 1000) : '';
   return { name, email, phone, contact_method, message };
 }

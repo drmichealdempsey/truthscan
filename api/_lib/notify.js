@@ -5,7 +5,7 @@
 
 import { SETTINGS, siteUrl } from '../_config/settings.js';
 
-const METHOD_LABELS = { email: 'Email', phone: 'Phone call', whatsapp: 'WhatsApp' };
+const METHOD_LABELS = { email: 'Email', text: 'Text message' };
 
 export function previewSummary(preview = {}) {
   const u = preview.usernames || {}, im = preview.image || {}, w = preview.web || {};

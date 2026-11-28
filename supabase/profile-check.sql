@@ -37,7 +37,7 @@ create table if not exists public.profile_check_cases (
 );
 
 -- ── lead flow (added later; safe on an existing table) ──
--- lead: { name, email, phone, contact_method, message, notified }
+-- lead: { name, email, phone, contact_method ('email' | 'text'), message, notified }
 alter table public.profile_check_cases add column if not exists lead         jsonb;
 alter table public.profile_check_cases add column if not exists lead_at      timestamptz;
 alter table public.profile_check_cases add column if not exists contacted_at timestamptz;

@@ -121,9 +121,13 @@ await step('lead: validates name, email, phone and token', async () => {
   assert.equal(r.status, 400);
   r = await leadReq({ ...base, email: 'nope' });
   assert.equal(r.status, 400);
-  r = await leadReq({ ...base, contact_method: 'whatsapp' });
-  assert.equal(r.status, 400);
-  assert.match(r.body.error, /phone or WhatsApp/);
+  r = await leadReq({ ...base, contact_method: 'text' });
+  assert.equal(r.status, 400, 'text message needs a phone number');
+  assert.match(r.body.error, /phone number/);
+  for (const old of ['whatsapp', 'phone', 'carrier-pigeon']) {
+    r = await leadReq({ ...base, phone: '+234 803 123 4567', contact_method: old });
+    assert.equal(r.status, 400, `${old} is not a contact option`);
+  }
   r = await leadReq({ ...base, phone: 'call me maybe' });
   assert.equal(r.status, 400);
   r = await leadReq({ ...base, token: 'x'.repeat(43) });
@@ -137,7 +141,7 @@ await step('lead: validates name, email, phone and token', async () => {
 await step('lead: saved as "lead" and sent to Formspree with everything needed to call back', async () => {
   const before = emails.length;
   const r = await leadReq({ case_id: L.case_id, token: L.token, name: 'Sam Client', email: 'Sam@Example.com',
-    phone: '+234 803 123 4567', contact_method: 'whatsapp', message: 'Evenings are best.' });
+    phone: '+234 803 123 4567', contact_method: 'text', message: 'Evenings are best.' });
   assert.equal(r.status, 200, JSON.stringify(r.body));
   assert.equal(r.body.ok, true);
 
@@ -146,7 +150,7 @@ await step('lead: saved as "lead" and sent to Formspree with everything needed t
   assert.ok(row.lead_at);
   assert.equal(row.client_email, 'sam@example.com');
   assert.deepEqual(row.lead, { name: 'Sam Client', email: 'sam@example.com', phone: '+234 803 123 4567',
-    contact_method: 'whatsapp', message: 'Evenings are best.', notified: true });
+    contact_method: 'text', message: 'Evenings are best.', notified: true });
 
   assert.equal(formspree.length, 1);
   const f = formspree[0];
@@ -157,7 +161,8 @@ await step('lead: saved as "lead" and sent to Formspree with everything needed t
   assert.equal(b.client_name, 'Sam Client');
   assert.equal(b.email, 'sam@example.com', 'reply-to is the client');
   assert.equal(b.client_phone, '+234 803 123 4567');
-  assert.equal(b.preferred_contact, 'WhatsApp');
+  assert.equal(b.preferred_contact, 'Text message');
+  assert.match(b._subject, /\(Text message\)$/);
   assert.equal(b.message, 'Evenings are best.');
   assert.equal(b.person_searched, 'Jane, age 29, Austin, Texas, United States');
   if (!LIVE) assert.match(b.preview_counts, /^Username matches: 3 on 3 platforms · Image matches: 1 · Relevant web results: 2$/);
@@ -192,6 +197,7 @@ await step('lead: zero-result scan, no RESEND_API_KEY, client emails skipped cle
     assert.equal(r.status, 200);
     assert.equal(emails.length, before, 'no Resend call without a key');
     assert.equal(formspree.at(-1).body.client_phone, '(not given)');
+    assert.equal(formspree.at(-1).body.preferred_contact, 'Email');
     assert.match(formspree.at(-1).body.preview_counts, /Username matches: not run \(skipped\) · Image matches: not run \(skipped\) · Relevant web results: 0/);
   } finally {
     process.env.RESEND_API_KEY = saved;

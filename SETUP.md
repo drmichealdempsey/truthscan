@@ -3,7 +3,7 @@
 ## 0. How it works now: leads, not payments
 Online payment is **off**. `api/_config/settings.js` has `PAYMENTS_ENABLED: false`, so:
 1. The client runs the free instant scan and sees the honest counts.
-2. They click **Get the full results — speak to an investigator** and leave their name, email, optional phone/WhatsApp, preferred contact method and a message.
+2. They click **Get the full results — speak to an investigator** and leave their name, email, optional phone number, preferred contact method (Email or Text message; the phone number is required for Text message) and a message.
 3. The case is saved with status `lead`, and the details are sent to you through Formspree (form `xkolgbbg`, the same as the homepage contact form), so they arrive in your inbox with a link straight to the case in `/admin.html`.
 4. You contact them, then mark the case **contacted** and later **closed** in the admin page.
 
