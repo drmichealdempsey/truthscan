@@ -56,7 +56,11 @@ export const POST = handle(async (req) => {
     if (attempt === 1) throw new HttpError('Could not save your case. Please try again.', 500);
   }
 
-  return json({ case_id: caseId, token, preview, pricing: publicPricing() });
+  return json({
+    case_id: caseId, token, preview,
+    payments_enabled: SETTINGS.PAYMENTS_ENABLED,
+    ...(SETTINGS.PAYMENTS_ENABLED ? { pricing: publicPricing() } : {})
+  });
 });
 
 /* counts only — no platform names, URLs or snippets before payment */

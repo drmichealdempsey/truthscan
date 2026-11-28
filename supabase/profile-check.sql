@@ -8,7 +8,7 @@
 create table if not exists public.profile_check_cases (
   id                  text primary key,                 -- e.g. PC-7K3M9QX2
   status              text not null default 'scanned_unpaid'
-                      check (status in ('scanned_unpaid', 'paid', 'complete')),
+                      check (status in ('scanned_unpaid', 'lead', 'contacted', 'closed', 'paid', 'complete')),
   created_at          timestamptz not null default now(),
   updated_at          timestamptz not null default now(),
 
@@ -36,6 +36,17 @@ create table if not exists public.profile_check_cases (
   consent             jsonb not null
 );
 
+-- ── lead flow (added later; safe on an existing table) ──
+-- lead: { name, email, phone, contact_method, message, notified }
+alter table public.profile_check_cases add column if not exists lead         jsonb;
+alter table public.profile_check_cases add column if not exists lead_at      timestamptz;
+alter table public.profile_check_cases add column if not exists contacted_at timestamptz;
+alter table public.profile_check_cases add column if not exists closed_at    timestamptz;
+alter table public.profile_check_cases drop constraint if exists profile_check_cases_status_check;
+alter table public.profile_check_cases add constraint profile_check_cases_status_check
+  check (status in ('scanned_unpaid', 'lead', 'contacted', 'closed', 'paid', 'complete'));
+
+create index if not exists profile_check_cases_lead_idx on public.profile_check_cases (status, lead_at);
 create index if not exists profile_check_cases_status_idx  on public.profile_check_cases (status, paid_at);
 create index if not exists profile_check_cases_created_idx on public.profile_check_cases (created_at);
 create index if not exists profile_check_cases_photo_idx   on public.profile_check_cases (photo_delete_after)

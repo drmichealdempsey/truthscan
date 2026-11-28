@@ -210,7 +210,7 @@ h1 .g { color: var(--green); }
   text-transform: uppercase; color: var(--muted);
 }
 .field label .opt { color: var(--dim); }
-.field input[type=text], .field input[type=email], .field input[type=number] {
+.field input[type=text], .field input[type=email], .field input[type=number], .field input[type=tel], .field textarea {
   background: var(--bg); border: 1px solid var(--border);
   color: var(--text); padding: 15px 16px;
   font-family: var(--mono); font-size: 16px;
@@ -234,6 +234,11 @@ h1 .g { color: var(--green); }
   font-family: var(--mono); font-size: 12px; color: var(--red);
 }
 .err.show { display: block; }
+.field textarea { min-height: 96px; resize: vertical; font-size: 15px; line-height: 1.5; }
+
+/* payments switch: lead mode unless the server says SETTINGS.PAYMENTS_ENABLED is true */
+body:not(.payments-on) .pay-only { display: none !important; }
+body.payments-on .lead-only { display: none !important; }
 
 .step-nav {
   display: flex; align-items: center; justify-content: space-between; gap: 1rem;
@@ -335,7 +340,14 @@ h1 .g { color: var(--green); }
 .pay-opt input { accent-color: var(--green); margin-top: 5px; }
 .pay-opt b { display: block; font-family: var(--mono); font-size: 13px; color: var(--text); }
 .pay-opt span { font-size: 12px; color: var(--muted); }
-#pay-btn { width: 100%; }
+#pay-btn, #lead-open, #lead-submit { width: 100%; }
+.method-opts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.method-opts .pay-opt { align-items: center; padding: 11px 12px; }
+.method-opts .pay-opt input { margin-top: 0; }
+.method-opts .pay-opt b { font-size: 12px; }
+.lead-form { margin-top: 0.25rem; }
+.lead-form legend { font-family: var(--mono); font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+.lead-form fieldset { border: 0; margin: 0 0 1rem; padding: 0; min-width: 0; }
 .secure { font-family: var(--mono); font-size: 11px; color: var(--dim); margin-top: 10px; text-align: center; }
 
 /* ── INFO BLOCKS ── */
@@ -388,6 +400,7 @@ footer { background: var(--bg); border-top: 1px solid var(--border); padding: 2.
   #app, #info { padding-left: 1rem; padding-right: 1rem; }
   .panel-body { padding: 1.4rem 1.1rem; }
   .field-grid, .pay-opts, .limits, .info-grid { grid-template-columns: 1fr; }
+  .method-opts { grid-template-columns: 1fr; }
   .res-row { grid-template-columns: 1fr; gap: 4px; }
   .step-nav .hint { display: none; }
   .foot-inner { flex-direction: column; }
@@ -421,12 +434,14 @@ footer { background: var(--bg); border-top: 1px solid var(--border); padding: 2.
     <h1>Run a <span class="g">Profile Check</span></h1>
     <p class="lead">
       We scan public profiles and public web data. <strong>No hacking, no account access.</strong>
-      The instant scan is free and shows you honest counts. Unlock the full results and an investigator
-      reviews every hit by hand and sends you a written report.
+      The instant scan is free and shows you honest counts.
+      <span class="lead-only">Then speak to an investigator, who can review every hit by hand and check further.</span>
+      <span class="pay-only">Unlock the full results and an investigator reviews every hit by hand and sends you a written report.</span>
     </p>
     <div class="proof-strip">
       <div class="proof-item">Free instant scan</div>
-      <div class="proof-item" id="hero-price">Full results + manual check</div>
+      <div class="proof-item lead-only">Speak to an investigator</div>
+      <div class="proof-item pay-only" id="hero-price">Full results + manual check</div>
       <div class="proof-item">Private &amp; confidential</div>
     </div>
   </div>
@@ -537,7 +552,8 @@ footer { background: var(--bg); border-top: 1px solid var(--border); padding: 2.
           <div class="step" data-step="email">
             <div class="q-num">06</div>
             <div class="q-title">Where should we send your results?</div>
-            <div class="q-help">Your email is used for your payment receipt and your private report link. Nothing else, and it's never shared.</div>
+            <div class="q-help lead-only">Your email is used for your case and so an investigator can reach you if you ask. Nothing else, and it's never shared.</div>
+            <div class="q-help pay-only">Your email is used for your payment receipt and your private report link. Nothing else, and it's never shared.</div>
             <div class="field">
               <label for="f-email">Your email</label>
               <input type="email" id="f-email" maxlength="254" placeholder="you@email.com" autocomplete="email">
@@ -594,7 +610,52 @@ footer { background: var(--bg); border-top: 1px solid var(--border); padding: 2.
         <div id="res-rows"></div>
         <div class="disclaimer">Matches are possible matches from public sources and may not be the same person. Confirm before acting.</div>
 
-        <div class="unlock">
+        <!-- lead mode (default): speak to an investigator -->
+        <div class="unlock lead-only" id="lead-box">
+          <h3 id="lead-title">Want the full results?</h3>
+          <p id="lead-copy"></p>
+          <ul id="lead-points">
+            <li>Every platform, link and web result behind the numbers above</li>
+            <li>An investigator checks each hit by hand and marks it confirmed or not</li>
+            <li>Extra public sources the instant scan can't reach automatically</li>
+          </ul>
+          <button type="button" class="btn-solid" id="lead-open">Get the full results — speak to an investigator</button>
+
+          <form class="lead-form hidden" id="lead-form" novalidate>
+            <div class="field-grid">
+              <div class="field">
+                <label for="l-name">Your name</label>
+                <input type="text" id="l-name" maxlength="80" autocomplete="name" required>
+              </div>
+              <div class="field">
+                <label for="l-email">Your email</label>
+                <input type="email" id="l-email" maxlength="254" autocomplete="email" required>
+              </div>
+            </div>
+            <div class="field">
+              <label for="l-phone">Phone or WhatsApp <span class="opt">(optional, with country code)</span></label>
+              <input type="tel" id="l-phone" maxlength="24" autocomplete="tel" placeholder="+1 555 123 4567">
+            </div>
+            <fieldset>
+              <legend>How should we contact you?</legend>
+              <div class="method-opts">
+                <label class="pay-opt"><input type="radio" name="contact_method" value="email" checked><b>Email</b></label>
+                <label class="pay-opt"><input type="radio" name="contact_method" value="phone"><b>Phone call</b></label>
+                <label class="pay-opt"><input type="radio" name="contact_method" value="whatsapp"><b>WhatsApp</b></label>
+              </div>
+            </fieldset>
+            <div class="field">
+              <label for="l-msg">Anything you want us to know <span class="opt">(optional)</span></label>
+              <textarea id="l-msg" maxlength="1000" placeholder="For example, the best time to reach you."></textarea>
+            </div>
+            <button type="submit" class="btn-solid" id="lead-submit">Send my request</button>
+            <div class="err" id="lead-err"></div>
+            <div class="secure">🔒 Confidential. We never contact the person you searched for.</div>
+          </form>
+        </div>
+
+        <!-- paid mode (only when PAYMENTS_ENABLED is true) -->
+        <div class="unlock pay-only">
           <h3 id="unlock-title">Unlock full details + manual review</h3>
           <p id="unlock-copy"></p>
           <ul>
@@ -616,6 +677,21 @@ footer { background: var(--bg); border-top: 1px solid var(--border); padding: 2.
           <button type="button" class="btn-solid" id="pay-btn">Unlock full details + manual review</button>
           <div class="err" id="pay-err"></div>
           <div class="secure">🔒 Secure checkout. We never see your card details.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── AFTER CONTACT REQUEST ── -->
+    <div class="panel hidden" id="lead-panel">
+      <div class="panel-head">
+        <div class="dots"><i></i><i></i><i></i></div>
+        <span>Request sent</span>
+      </div>
+      <div class="panel-body">
+        <div class="headline">Thank you. An investigator will contact you within 24 hours.</div>
+        <div class="case-ref" id="lead-case"></div>
+        <div style="margin-top:1.5rem;display:flex;gap:1rem;flex-wrap:wrap;">
+          <a href="/" class="btn-ghost">Back to homepage</a>
         </div>
       </div>
     </div>
@@ -643,12 +719,12 @@ footer { background: var(--bg); border-top: 1px solid var(--border); padding: 2.
 <section id="info">
   <div class="wrap">
     <div class="eyebrow">How Profile Check works</div>
-    <h2 class="sec-title">Fast, cheap, and <span class="g">honest</span></h2>
+    <h2 class="sec-title">Fast, <span class="lead-only">free</span><span class="pay-only">cheap</span>, and <span class="g">honest</span></h2>
     <div class="info-grid">
       <div class="info-card"><div class="n">01</div><h3>Instant scan</h3><p>We check the usernames on 60+ public platforms, reverse-search the photo and search the public web.</p></div>
       <div class="info-card"><div class="n">02</div><h3>Honest preview</h3><p>You see real counts from the scan. No details yet, and never made-up numbers.</p></div>
-      <div class="info-card"><div class="n">03</div><h3>Manual deep check</h3><p>After you unlock, an investigator reviews every hit by hand and checks extra public sources.</p></div>
-      <div class="info-card"><div class="n">04</div><h3>Private report</h3><p>You get a private link to the findings and a written report, plus the option of a full investigation.</p></div>
+      <div class="info-card"><div class="n">03</div><h3>Speak to an investigator</h3><p class="lead-only">Ask for the full results and an investigator contacts you, reviews every hit by hand and checks extra public sources.</p><p class="pay-only">After you unlock, an investigator reviews every hit by hand and checks extra public sources.</p></div>
+      <div class="info-card"><div class="n">04</div><h3>Clear answers</h3><p class="lead-only">They talk you through what was found and your options, including a written report or a full investigation.</p><p class="pay-only">You get a private link to the findings and a written report, plus the option of a full investigation.</p></div>
     </div>
 
     <div class="limits">
@@ -707,18 +783,25 @@ footer { background: var(--bg); border-top: 1px solid var(--border); padding: 2.
 
   const $ = id => document.getElementById(id);
   const steps = [...document.querySelectorAll('.step')];
-  const state = { step: 0, photo: null, pricing: null, caseId: null, token: null };
+  const state = { step: 0, photo: null, pricing: null, caseId: null, token: null, paymentsEnabled: false };
 
-  /* ── pricing (from the server's single config value) ── */
-  fetch('/api/checkout').then(r => r.json()).then(d => {
-    if (!d.pricing) return;
-    state.pricing = d.pricing;
-    renderHeroPrice();
-    applyPricing();
-  }).catch(() => {});
+  /* ── payments switch ──
+     Lead mode is the default and needs nothing from the server. Only when the server
+     reports PAYMENTS_ENABLED = true do prices and the checkout step appear. */
+  fetch('/api/status').then(r => r.json()).then(d => { if (d.payments_enabled) enablePayments(d.payments); }).catch(() => {});
 
-  /* ── payment options: only offer providers the server has keys for ── */
-  fetch('/api/status').then(r => r.json()).then(d => { if (d.payments) applyPayments(d.payments); }).catch(() => {});
+  function enablePayments(providers) {
+    if (state.paymentsEnabled) return;
+    state.paymentsEnabled = true;
+    document.body.classList.add('payments-on');
+    if (providers) applyPayments(providers);
+    fetch('/api/checkout').then(r => r.json()).then(d => {
+      if (!d.pricing) return;
+      state.pricing = d.pricing;
+      renderHeroPrice();
+      applyPricing();
+    }).catch(() => {});
+  }
 
   function renderHeroPrice() {
     if (!state.pricing) return;
@@ -941,6 +1024,7 @@ footer { background: var(--bg); border-top: 1px solid var(--border); padding: 2.
       state.caseId = data.case_id;
       state.token = data.token;
       state.pricing = data.pricing || state.pricing;
+      if (data.payments_enabled) enablePayments();
       store.set('ct_pc_' + data.case_id, { token: data.token, preview: data.preview });
       if (typeof gtag === 'function') gtag('event', 'profile_check_scan');
       renderResults(data.preview);
@@ -959,7 +1043,7 @@ footer { background: var(--bg); border-top: 1px solid var(--border); padding: 2.
   }
 
   function show(id) {
-    ['form-panel', 'scan-panel', 'result-panel', 'paid-panel'].forEach(p => $(p).classList.toggle('hidden', p !== id));
+    ['form-panel', 'scan-panel', 'result-panel', 'lead-panel', 'paid-panel'].forEach(p => $(p).classList.toggle('hidden', p !== id));
     $(id).scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
@@ -1003,6 +1087,21 @@ footer { background: var(--bg); border-top: 1px solid var(--border); padding: 2.
 
     const h = $('res-headline');
     h.textContent = '';
+    /* lead mode copy */
+    if (total === 0) {
+      $('lead-title').textContent = 'Want a deeper look?';
+      $('lead-copy').textContent = 'Nothing showed up in the instant scan. Speak to an investigator about a deeper manual check.';
+      $('lead-points').classList.add('hidden');
+      $('lead-open').textContent = 'Speak to an investigator';
+    } else {
+      $('lead-title').textContent = 'Want the full results?';
+      $('lead-copy').textContent = 'An investigator can show you where each match was found, check every hit by hand and tell you which ones really look like the same person.';
+      $('lead-points').classList.remove('hidden');
+      $('lead-open').textContent = 'Get the full results — speak to an investigator';
+    }
+    $('lead-open').classList.remove('hidden');
+    $('lead-form').classList.add('hidden');
+
     if (total === 0) {
       h.textContent = 'No public matches found in the instant scan.';
       $('unlock-title').textContent = 'Get the manual deep check instead';
@@ -1078,6 +1177,69 @@ footer { background: var(--bg); border-top: 1px solid var(--border); padding: 2.
     }
   });
 
+  /* ── lead: speak to an investigator ── */
+  $('lead-open').addEventListener('click', () => {
+    $('lead-open').classList.add('hidden');
+    $('lead-form').classList.remove('hidden');
+    if (!$('l-email').value) $('l-email').value = val('f-email');
+    $('l-name').focus();
+  });
+
+  $('lead-form').addEventListener('input', () => $('lead-err').classList.remove('show'));
+
+  $('lead-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const err = $('lead-err');
+    err.classList.remove('show');
+    const method = document.querySelector('input[name=contact_method]:checked').value;
+    const payload = {
+      case_id: state.caseId,
+      token: state.token,
+      name: $('l-name').value.trim(),
+      email: $('l-email').value.trim(),
+      phone: $('l-phone').value.trim(),
+      contact_method: method,
+      message: $('l-msg').value.trim()
+    };
+    const local = !payload.name ? 'Please enter your name.'
+      : !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(payload.email) ? 'Please enter a valid email address.'
+      : (method !== 'email' && !payload.phone) ? 'Please add a phone or WhatsApp number so we can reach you that way.'
+      : '';
+    if (local) { err.textContent = local; err.classList.add('show'); return; }
+
+    const btn = $('lead-submit');
+    btn.disabled = true;
+    btn.textContent = 'Sending…';
+    try {
+      const res = await fetch('/api/lead', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok) throw new Error(data.error || 'Your request could not be sent. Please try again, or email admin@cheattrace.com.');
+      if (!data.already && typeof gtag === 'function') {
+        /* same Google Ads lead conversion as a VERA chat lead */
+        gtag('event', 'conversion', { 'send_to': 'AW-18273503345/8TJMCLSEzMUcEPGQvolE', 'value': 1.0, 'currency': 'USD' });
+      }
+      const saved = store.get('ct_pc_' + state.caseId) || {};
+      store.set('ct_pc_' + state.caseId, { ...saved, lead: true });
+      showLeadDone(state.caseId);
+    } catch (e2) {
+      err.textContent = e2.message;
+      err.classList.add('show');
+      btn.disabled = false;
+      btn.textContent = 'Send my request';
+    }
+  });
+
+  function showLeadDone(caseId) {
+    const ref = $('lead-case');
+    ref.textContent = 'CASE ';
+    const b = document.createElement('b'); b.textContent = caseId; ref.append(b);
+    show('lead-panel');
+  }
+
   /* ── return from Stripe / Paystack ── */
   function showPaid(caseId, status) {
     show('paid-panel');
@@ -1115,6 +1277,9 @@ footer { background: var(--bg); border-top: 1px solid var(--border); padding: 2.
     state.caseId = retCase;
     showPaid(retCase, 'pending');
     if (saved && saved.token) pollStatus(retCase, saved.token);
+  } else if (retCase && saved && saved.lead) {
+    state.caseId = retCase;
+    showLeadDone(retCase);
   } else if (retCase && saved && saved.preview) {
     /* cancelled checkout → show the same preview again */
     state.caseId = retCase;

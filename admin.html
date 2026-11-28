@@ -90,6 +90,10 @@ tr.click:hover td { background: var(--surface); }
 .pill.paid { border-color: var(--amber); color: var(--amber); }
 .pill.complete { border-color: var(--green); color: var(--green); }
 .pill.scanned_unpaid { color: var(--muted); }
+.pill.lead { border-color: var(--amber); color: var(--amber); }
+.pill.contacted { border-color: var(--green); color: var(--green); }
+.pill.closed { color: var(--muted); }
+.lead-msg { white-space: pre-wrap; }
 .st-found { color: var(--green); }
 .st-manual { color: var(--amber); }
 .st-unverifiable { color: var(--muted); }
@@ -153,9 +157,12 @@ textarea#report-text { width: 100%; min-height: 260px; resize: vertical; line-he
     <!-- LIST -->
     <section id="list-view">
       <div class="tabs">
-        <button class="tab active" data-filter="paid">Paid · to do</button>
-        <button class="tab" data-filter="complete">Complete</button>
-        <button class="tab" data-filter="unpaid">Unpaid scans</button>
+        <button class="tab active" data-filter="lead">Leads · to contact</button>
+        <button class="tab" data-filter="contacted">Contacted</button>
+        <button class="tab" data-filter="closed">Closed</button>
+        <button class="tab" data-filter="scans">Scans only (no contact request)</button>
+        <button class="tab pay-tab hidden" data-filter="paid">Paid · to do</button>
+        <button class="tab pay-tab hidden" data-filter="complete">Complete</button>
         <button class="tab" data-filter="all">All</button>
       </div>
       <div class="card">
@@ -176,6 +183,17 @@ textarea#report-text { width: 100%; min-height: 260px; resize: vertical; line-he
       <div class="card">
         <div class="card-h"><span id="cv-title"></span><span id="cv-status"></span></div>
         <div class="card-b"><div class="kv" id="cv-meta"></div></div>
+      </div>
+      <div class="card hidden" id="cv-lead-card">
+        <div class="card-h"><span>Contact request</span><span id="cv-lead-when"></span></div>
+        <div class="card-b">
+          <div class="kv" id="cv-lead"></div>
+          <div class="actions">
+            <button class="btn" id="mark-contacted">Mark contacted</button>
+            <button class="btn ghost" id="mark-closed">Mark closed</button>
+            <span class="note" id="status-note"></span>
+          </div>
+        </div>
       </div>
 
       <div class="card">
@@ -199,7 +217,7 @@ textarea#report-text { width: 100%; min-height: 260px; resize: vertical; line-he
       </div>
 
       <div class="card">
-        <div class="card-h"><span>Final report</span><span>shown to the client</span></div>
+        <div class="card-h"><span>Written report (optional)</span><span>sent to the client as a private link</span></div>
         <div class="card-b">
           <textarea id="report-text" placeholder="Write your findings for the client. Explain which matches you confirmed, which you ruled out and why, and anything else you found in your manual check."></textarea>
           <div class="actions">
@@ -226,7 +244,8 @@ textarea#report-text { width: 100%; min-height: 260px; resize: vertical; line-he
   let password = '';
   let current = null;   /* the open case */
   let decisions = {};
-  let filter = 'paid';
+  let filter = 'lead';
+  const deepLink = new URLSearchParams(location.search).get('case');
 
   try { password = sessionStorage.getItem('ct_admin_pw') || ''; } catch {}
 
@@ -268,9 +287,9 @@ textarea#report-text { width: 100%; min-height: 260px; resize: vertical; line-he
     password = $('pw').value;
     $('login-err').textContent = '';
     try {
-      await api('login');
+      const out = await api('login');
       try { sessionStorage.setItem('ct_admin_pw', password); } catch {}
-      enter();
+      enter(out);
     } catch (err) {
       $('login-err').textContent = err.message;
     }
@@ -283,10 +302,14 @@ textarea#report-text { width: 100%; min-height: 260px; resize: vertical; line-he
   }
   $('logout').addEventListener('click', signOut);
 
-  function enter() {
+  let opened = false;
+  function enter(info = {}) {
     $('login').classList.add('hidden');
     $('app').classList.remove('hidden');
-    loadList();
+    document.querySelectorAll('.pay-tab').forEach(t => t.classList.toggle('hidden', !info.payments_enabled));
+    /* /admin.html?case=PC-XXXXXXXX (the link in lead notifications) opens that case */
+    if (deepLink && !opened) { opened = true; openCase(deepLink); }
+    else loadList();
   }
 
   /* ── list ── */
@@ -309,13 +332,17 @@ textarea#report-text { width: 100%; min-height: 260px; resize: vertical; line-he
         const s = c.subject || {};
         const p = c.preview || {};
         const pv = `${p.usernames?.found ?? 0} user · ${p.image?.matches ?? 0} img · ${p.web?.results ?? 0} web`;
+        const ld = c.lead || {};
         rows.append(el('tr', { class: 'click', onclick: () => openCase(c.id) },
           el('td', { class: 'mono', text: c.id }),
           el('td', { text: `${s.first_name || ''}, ${s.age || ''} — ${[s.city, s.country].filter(Boolean).join(', ')}` }),
-          el('td', { class: 'hide-sm muted', text: c.client_email }),
+          el('td', { class: 'hide-sm muted' },
+            ld.name ? el('div', { style: 'color:var(--text)', text: ld.name }) : null,
+            el('div', { text: c.client_email }),
+            ld.phone ? el('div', { text: `${ld.phone} · ${ld.contact_method}` }) : (ld.contact_method ? el('div', { text: ld.contact_method }) : null)),
           el('td', { class: 'hide-sm mono muted', text: pv }),
           el('td', {}, el('span', { class: 'pill ' + c.status, text: c.status.replace('_', ' ') })),
-          el('td', { class: 'hide-sm muted', text: fmt(c.paid_at || c.created_at) })
+          el('td', { class: 'hide-sm muted', text: fmt(c.lead_at || c.paid_at || c.created_at) })
         ));
       });
     } catch (err) {
@@ -369,11 +396,12 @@ textarea#report-text { width: 100%; min-height: 260px; resize: vertical; line-he
     kv($('cv-meta'), [
       ['Client email', c.client_email],
       ['Scanned', fmt(c.created_at)],
-      ['Paid', c.paid_at ? `${fmt(c.paid_at)} · ${c.payment_provider} · ${c.currency?.toUpperCase()} ${(c.amount / 100).toFixed(2)}` : 'not paid'],
-      ['Completed', fmt(c.completed_at)],
-      ['Photo deletes', c.photo_deleted_at ? 'deleted ' + fmt(c.photo_deleted_at) : (c.photo_delete_after ? fmt(c.photo_delete_after) : (c.photo_path ? '30 days after publish' : 'no photo'))]
+      ...(c.paid_at ? [['Paid', `${fmt(c.paid_at)} · ${c.payment_provider} · ${c.currency?.toUpperCase()} ${(c.amount / 100).toFixed(2)}`]] : []),
+      ['Report published', c.completed_at ? fmt(c.completed_at) : 'no'],
+      ['Photo deletes', c.photo_deleted_at ? 'deleted ' + fmt(c.photo_deleted_at) : (c.photo_delete_after ? fmt(c.photo_delete_after) : (c.photo_path ? '30 days after publish or close' : 'no photo'))]
     ]);
 
+    renderLead(c);
     const s = c.subject || {};
     const known = Object.entries(s.known_usernames || {}).map(([k, v]) => `${k}: @${v}`).join(' · ');
     kv($('cv-subject'), [
@@ -452,10 +480,51 @@ textarea#report-text { width: 100%; min-height: 260px; resize: vertical; line-he
     ));
 
     $('report-text').value = c.report_text || '';
-    $('publish-btn').textContent = c.status === 'complete' ? 'Re-publish + re-send link' : 'Publish report';
-    $('publish-btn').disabled = !['paid', 'complete'].includes(c.status);
+    $('publish-btn').textContent = c.completed_at ? 'Re-publish + re-send link' : 'Publish report';
+    $('publish-btn').disabled = c.status === 'scanned_unpaid';
+    $('publish-btn').title = c.status === 'scanned_unpaid' ? 'This person has not asked to be contacted' : '';
     $('cv-raw').textContent = JSON.stringify(c.scan, null, 2);
   }
+
+  const LEAD_STATUSES = ['lead', 'contacted', 'closed'];
+  const METHOD = { email: 'Email', phone: 'Phone call', whatsapp: 'WhatsApp' };
+  function renderLead(c) {
+    const card = $('cv-lead-card');
+    const ld = c.lead;
+    card.classList.toggle('hidden', !ld);
+    if (!ld) return;
+    $('cv-lead-when').textContent = 'requested ' + fmt(c.lead_at);
+    const tel = ld.phone ? ld.phone.replace(/[^0-9+]/g, '') : '';
+    const phone = ld.phone ? el('span', {}, el('a', { href: 'tel:' + tel, text: ld.phone }),
+      ' · ', el('a', { href: 'https://wa.me/' + tel.replace(/^\+/, ''), target: '_blank', rel: 'noopener noreferrer', text: 'WhatsApp ↗' })) : 'not given';
+    kv($('cv-lead'), [
+      ['Name', ld.name],
+      ['Email', el('a', { href: 'mailto:' + ld.email, text: ld.email })],
+      ['Phone / WhatsApp', phone],
+      ['Preferred contact', METHOD[ld.contact_method] || ld.contact_method],
+      ['Message', ld.message ? el('div', { class: 'lead-msg', text: ld.message }) : 'none'],
+      ['Notified by email', ld.notified ? 'yes (Formspree)' : 'NO: Formspree failed, check this lead manually'],
+      ['Contacted', fmt(c.contacted_at)],
+      ['Closed', fmt(c.closed_at)]
+    ]);
+    const isLead = LEAD_STATUSES.includes(c.status);
+    $('mark-contacted').disabled = !isLead || c.status === 'contacted';
+    $('mark-closed').disabled = !isLead || c.status === 'closed';
+    $('status-note').textContent = '';
+  }
+  async function setStatus(status) {
+    const note = $('status-note');
+    try {
+      const out = await api('set_status', { id: current.id, status });
+      Object.assign(current, out);
+      delete current.ok;
+      $('cv-status').textContent = current.status.replace('_', ' ');
+      renderLead(current);
+      note.textContent = 'Marked ' + status + ' ✓'; note.className = 'note ok';
+    } catch (err) { note.textContent = err.message; note.className = 'note bad'; }
+  }
+  $('mark-contacted').addEventListener('click', () => setStatus('contacted'));
+  $('mark-closed').addEventListener('click', () => setStatus('closed'));
 
   $('save-btn').addEventListener('click', async () => {
     const note = $('save-note');
@@ -466,17 +535,18 @@ textarea#report-text { width: 100%; min-height: 260px; resize: vertical; line-he
   });
 
   $('publish-btn').addEventListener('click', async () => {
-    const again = current.status === 'complete';
+    const again = !!current.completed_at;
     const msg = again
       ? 'Re-publish? This creates a NEW private link (the old one stops working) and emails it to the client.'
-      : 'Publish this report? The case will be marked complete and the client will be emailed a private link.';
+      : 'Publish this report? The client will be emailed a private link to it.';
     if (!confirm(msg)) return;
     const note = $('save-note');
     const btn = $('publish-btn');
     btn.disabled = true;
     try {
       const out = await api('publish', { id: current.id, report_text: $('report-text').value, decisions });
-      current.status = 'complete';
+      if (current.status === 'paid') current.status = 'complete';
+      current.completed_at = current.completed_at || new Date().toISOString();
       note.textContent = out.emailed ? 'Published ✓ and emailed to the client' : 'Published ✓ (email NOT sent — check RESEND_API_KEY; send the link below manually)';
       note.className = out.emailed ? 'note ok' : 'note bad';
       const box = $('report-link');

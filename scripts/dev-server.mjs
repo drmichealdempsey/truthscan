@@ -21,6 +21,13 @@ const PORT = Number(process.env.PORT || 3000);
 const MOCK = process.argv.includes('--mock');
 let mock = null;
 
+/* --payments: try the paid flow locally without editing settings.js */
+if (process.argv.includes('--payments')) {
+  const { SETTINGS } = await import('../api/_config/settings.js');
+  SETTINGS.PAYMENTS_ENABLED = true;
+  console.log('PAYMENTS_ENABLED forced on (--payments)');
+}
+
 if (MOCK) {
   const m = await import('./mock-services.mjs');
   Object.assign(process.env, m.MOCK_ENV);
@@ -31,7 +38,7 @@ if (MOCK) {
     console.log('Stripe disabled (--no-stripe): Paystack only');
   }
   mock = { ...m, state: m.installMocks({ live: process.argv.includes('--live') }) };
-  console.log('MOCK MODE: Supabase, Stripe, Paystack, Resend, TinEye and Brave are faked in memory');
+  console.log('MOCK MODE: Supabase, Formspree, Stripe, Paystack, Resend, TinEye and Brave are faked in memory');
   console.log(`admin password: ${m.MOCK_ENV.ADMIN_PASSWORD}`);
 }
 
@@ -88,7 +95,10 @@ async function mockRoute(req, res) {
   const url = new URL(req.url, `http://localhost:${PORT}`);
   if (url.pathname === '/__mock/emails') {
     res.writeHead(200, { 'Content-Type': 'application/json' });
-    return res.end(JSON.stringify(mock.state.emails.map(e => ({ to: e.to, subject: e.subject, text: e.text })), null, 2));
+    return res.end(JSON.stringify({
+      formspree_leads: mock.state.formspree.map(f => f.body),
+      emails: mock.state.emails.map(e => ({ to: e.to, subject: e.subject, text: e.text }))
+    }, null, 2));
   }
   const id = url.searchParams.get('session');
   const s = mock.state.sessions.get(id);

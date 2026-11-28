@@ -1,6 +1,6 @@
 /* POST /api/admin — investigator back office. Every request must carry the
    x-admin-password header, checked here on the server against ADMIN_PASSWORD.
-   Actions: login | list | get | save | publish */
+   Actions: login | list | get | save | set_status | publish */
 
 import { json, fail, handle, originAllowed, clientIp, readJson, requireEnv, HttpError } from './_lib/http.js';
 import { safeEqual, randomToken, sha256Hex } from './_lib/crypto.js';
@@ -29,23 +29,55 @@ export const POST = handle(async (req) => {
   if (!body) return fail('Invalid request.');
 
   switch (body.action) {
-    case 'login':   return json({ ok: true });
+    case 'login':   return json({ ok: true, payments_enabled: SETTINGS.PAYMENTS_ENABLED });
     case 'list':    return list(body);
     case 'get':     return get(body);
     case 'save':    return save(body);
+    case 'set_status': return setStatus(body);
     case 'publish': return publish(req, body);
     default:        return fail('Unknown action.');
   }
 });
 
-const LIST_FIELDS = 'id,status,created_at,paid_at,completed_at,client_email,subject,preview,payment_provider,amount,currency';
+const LIST_FIELDS = 'id,status,created_at,lead_at,contacted_at,closed_at,paid_at,completed_at,client_email,lead,subject,preview,payment_provider,amount,currency';
 
-async function list({ filter = 'paid' }) {
-  const status = { paid: 'paid', complete: 'complete', unpaid: 'scanned_unpaid' }[filter];
+/* filter → [status, order]. Leads are the main queue; paid/complete remain for when payments are on. */
+const FILTERS = {
+  lead:      ['lead', 'lead_at.asc'],
+  contacted: ['contacted', 'contacted_at.desc'],
+  closed:    ['closed', 'closed_at.desc'],
+  scans:     ['scanned_unpaid', 'created_at.desc'],
+  paid:      ['paid', 'paid_at.asc'],
+  complete:  ['complete', 'completed_at.desc'],
+  all:       [null, 'created_at.desc']
+};
+
+async function list({ filter = 'lead' }) {
+  const [status, orderBy] = FILTERS[filter] || FILTERS.lead;
   const where = status ? `status=eq.${status}&` : '';
-  const orderBy = filter === 'paid' ? 'paid_at.asc' : 'created_at.desc';
   const rows = await dbSelect('profile_check_cases', `${where}select=${LIST_FIELDS}&order=${orderBy}&limit=200`);
   return json({ cases: rows });
+}
+
+/* lead pipeline: lead → contacted → closed (any order, so a case can be reopened) */
+const LEAD_STATUSES = ['lead', 'contacted', 'closed'];
+
+async function setStatus({ id, status }) {
+  if (!LEAD_STATUSES.includes(status)) throw new HttpError('Unknown status.');
+  const row = await loadCase(id);
+  if (!LEAD_STATUSES.includes(row.status)) throw new HttpError('Only leads can be moved between lead, contacted and closed.');
+  const now = new Date();
+  const patch = { status };
+  if (status === 'contacted') patch.contacted_at = now.toISOString();
+  if (status === 'closed') {
+    patch.closed_at = now.toISOString();
+    /* closing a lead starts the same 30-day photo clock as completing a report */
+    if (row.photo_path && !row.photo_delete_after) {
+      patch.photo_delete_after = new Date(now.getTime() + SETTINGS.photoRetentionDaysAfterComplete * 86400000).toISOString();
+    }
+  }
+  await dbUpdate('profile_check_cases', `id=eq.${enc(row.id)}`, patch);
+  return json({ ok: true, status, ...patch });
 }
 
 async function loadCase(id) {
@@ -86,11 +118,13 @@ async function save(body) {
   return json({ ok: true });
 }
 
-/* publishing (or re-publishing) issues a fresh private link and emails it */
+/* publishing (or re-publishing) a written report is optional. It issues a fresh private
+   link and emails it (if Resend is configured). Leads keep their lead / contacted / closed
+   status; paid cases move to complete. */
 async function publish(req, body) {
   const row = await loadCase(body.id);
-  if (!['paid', 'complete'].includes(row.status)) {
-    throw new HttpError('Only paid cases can be published.');
+  if (row.status === 'scanned_unpaid') {
+    throw new HttpError('This person has not asked to be contacted yet, so there is no one to send a report to.');
   }
   const review = cleanReview(body);
   if (!review.report_text.trim()) throw new HttpError('Write the report before publishing.');
@@ -100,7 +134,7 @@ async function publish(req, body) {
   const deleteAfter = new Date(now.getTime() + SETTINGS.photoRetentionDaysAfterComplete * 86400000);
   await dbUpdate('profile_check_cases', `id=eq.${enc(row.id)}`, {
     ...review,
-    status: 'complete',
+    status: row.status === 'paid' ? 'complete' : row.status,
     completed_at: row.completed_at || now.toISOString(),
     report_token_hash: await sha256Hex(token),
     photo_delete_after: row.photo_path ? deleteAfter.toISOString() : null

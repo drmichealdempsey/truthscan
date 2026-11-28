@@ -8,10 +8,16 @@ import { caseWithToken } from './_lib/cases.js';
 import { randomToken } from './_lib/crypto.js';
 import { SETTINGS, publicPricing, paymentOptions, siteUrl } from './_config/settings.js';
 
-export const GET = handle(async () => json({ pricing: publicPricing() }));
+/* when SETTINGS.PAYMENTS_ENABLED is false no prices are published and checkout is refused */
+export const GET = handle(async () => json(
+  SETTINGS.PAYMENTS_ENABLED ? { payments_enabled: true, pricing: publicPricing() } : { payments_enabled: false }
+));
 
 export const POST = handle(async (req) => {
   if (!originAllowed(req)) return fail('Forbidden', 403);
+  if (!SETTINGS.PAYMENTS_ENABLED) {
+    return json({ error: 'Online payment is not offered. Please ask to speak to an investigator instead.', code: 'payments_disabled' }, 403);
+  }
   requireEnv('SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY');
 
   const body = await readJson(req);

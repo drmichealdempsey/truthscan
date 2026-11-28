@@ -1,5 +1,5 @@
 /* GET /api/report?case=ID&token=REPORT_TOKEN — the finished report for the client.
-   Only available once the investigator has published it (status "complete"). */
+   Only available once the investigator has published it (completed_at is set). */
 
 import { json, fail, handle, requireEnv } from './_lib/http.js';
 import { caseWithToken } from './_lib/cases.js';
@@ -12,7 +12,7 @@ export const GET = handle(async (req) => {
     q.get('case'), q.get('token'), 'report_token_hash',
     'id,status,subject,scan,preview,review,report_text,completed_at'
   );
-  if (row.status !== 'complete') return fail('This report is not ready yet.', 404);
+  if (!row.completed_at) return fail('This report is not ready yet.', 404);
 
   const s = row.subject || {};
   return json({

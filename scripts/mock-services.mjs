@@ -29,6 +29,8 @@ export function installMocks({ live = false } = {}) {
     db: { profile_check_cases: [], profile_check_rate_limits: [] },
     bucket: new Map(),
     emails: [],
+    formspree: [],        /* lead notifications posted to Formspree */
+    formspreeFail: false, /* set true to simulate a Formspree outage */
     stripeCalls: [],
     paystackCalls: [],
     sessions: new Map()   /* fake hosted-checkout sessions, by id */
@@ -59,6 +61,12 @@ export function installMocks({ live = false } = {}) {
       state.paystackCalls.push(b);
       state.sessions.set(b.reference, { provider: 'paystack', params: b });
       return reply({ status: true, data: { authorization_url: `${process.env.SITE_URL}/__mock/pay?session=${b.reference}`, reference: b.reference } });
+    }
+
+    if (url.host === 'formspree.io') {
+      if (state.formspreeFail) return reply({ error: 'down' }, 500);
+      state.formspree.push({ path: url.pathname, headers: init.headers, body: JSON.parse(init.body) });
+      return reply({ ok: true, next: 'https://formspree.io/thanks' });
     }
 
     if (url.host === 'api.resend.com') {

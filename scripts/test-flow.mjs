@@ -17,7 +17,8 @@ const LIVE = process.argv.includes('--live');
 const ORIGIN = 'http://localhost:3000';
 
 Object.assign(process.env, MOCK_ENV);
-const { db, bucket, emails, stripeCalls, paystackCalls } = installMocks({ live: LIVE });
+const mocks = installMocks({ live: LIVE });
+const { db, bucket, emails, stripeCalls, paystackCalls, formspree } = mocks;
 
 /* ═════════ handlers ═════════ */
 
@@ -25,6 +26,7 @@ const scan = await import('../api/scan.js');
 const checkout = await import('../api/checkout.js');
 const webhook = await import('../api/webhook.js');
 const status = await import('../api/status.js');
+const lead = await import('../api/lead.js');
 const report = await import('../api/report.js');
 const admin = await import('../api/admin.js');
 const cron = await import('../api/cron-cleanup.js');
@@ -66,11 +68,18 @@ async function step(name, fn) {
 
 console.log(`\nProfile Check end-to-end test${LIVE ? ' (LIVE platform probes)' : ''}\n`);
 
-/* ── pricing & validation ── */
-await step('pricing comes from the single config value', async () => {
-  const r = await call(checkout.GET, req('/api/checkout'));
-  assert.equal(r.body.pricing.usd.display, '$14.99');
-  assert.equal(r.body.pricing.usd.amount, SETTINGS.priceUsdCents);
+/* ── payments switch ── */
+await step('payments are off by default: no prices published, checkout refused', async () => {
+  assert.equal(SETTINGS.PAYMENTS_ENABLED, false);
+  let r = await call(status.GET, req('/api/status'));
+  assert.equal(r.body.payments_enabled, false);
+  assert.deepEqual(r.body.payments, { stripe: false, paystack: false });
+  r = await call(checkout.GET, req('/api/checkout'));
+  assert.equal(r.body.pricing, undefined);
+  r = await call(checkout.POST, req('/api/checkout', { method: 'POST', body: { case_id: 'PC-AAAAAAAA', token: 'x'.repeat(43), provider: 'paystack' } }));
+  assert.equal(r.status, 403);
+  assert.equal(r.body.code, 'payments_disabled');
+  assert.equal(stripeCalls.length + paystackCalls.length, 0);
 });
 
 await step('scan rejects foreign origins', async () => {
@@ -90,6 +99,186 @@ await step('scan rejects non-image uploads', async () => {
   const r = await call(scan.POST, req('/api/scan', { method: 'POST', body: { ...subject, photo: { data: Buffer.from('<?php evil').toString('base64') } } }));
   assert.equal(r.status, 400);
   assert.match(r.body.error, /JPG or PNG/);
+});
+
+/* ── lead flow (payments off) ── */
+const leadReq = (body, ip = '10.0.0.1') => call(lead.POST, req('/api/lead', { method: 'POST', body, headers: { 'x-forwarded-for': ip } }));
+let L;
+await step('lead: scan returns real counts and no pricing', async () => {
+  const r = await call(scan.POST, req('/api/scan', { method: 'POST', body: subject, headers: { 'x-forwarded-for': '10.1.0.1' } }));
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  L = r.body;
+  assert.equal(L.payments_enabled, false);
+  assert.equal(L.pricing, undefined, 'no prices while payments are off');
+  if (!LIVE) assert.equal(L.preview.usernames.found, 3);
+  assert.equal(L.preview.image.matches, 1);
+  assert.equal(L.preview.web.results, 2);
+});
+
+await step('lead: validates name, email, phone and token', async () => {
+  const base = { case_id: L.case_id, token: L.token, name: 'Sam Client', email: 'sam@example.com', contact_method: 'email' };
+  let r = await leadReq({ ...base, name: '' });
+  assert.equal(r.status, 400);
+  r = await leadReq({ ...base, email: 'nope' });
+  assert.equal(r.status, 400);
+  r = await leadReq({ ...base, contact_method: 'whatsapp' });
+  assert.equal(r.status, 400);
+  assert.match(r.body.error, /phone or WhatsApp/);
+  r = await leadReq({ ...base, phone: 'call me maybe' });
+  assert.equal(r.status, 400);
+  r = await leadReq({ ...base, token: 'x'.repeat(43) });
+  assert.equal(r.status, 404);
+  r = await call(lead.POST, req('/api/lead', { method: 'POST', body: base, headers: { origin: 'https://evil.test' } }));
+  assert.equal(r.status, 403);
+  assert.equal(formspree.length, 0, 'nothing sent for invalid requests');
+  assert.equal(db.profile_check_cases.find(x => x.id === L.case_id).status, 'scanned_unpaid');
+});
+
+await step('lead: saved as "lead" and sent to Formspree with everything needed to call back', async () => {
+  const before = emails.length;
+  const r = await leadReq({ case_id: L.case_id, token: L.token, name: 'Sam Client', email: 'Sam@Example.com',
+    phone: '+234 803 123 4567', contact_method: 'whatsapp', message: 'Evenings are best.' });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.equal(r.body.ok, true);
+
+  const row = db.profile_check_cases.find(x => x.id === L.case_id);
+  assert.equal(row.status, 'lead');
+  assert.ok(row.lead_at);
+  assert.equal(row.client_email, 'sam@example.com');
+  assert.deepEqual(row.lead, { name: 'Sam Client', email: 'sam@example.com', phone: '+234 803 123 4567',
+    contact_method: 'whatsapp', message: 'Evenings are best.', notified: true });
+
+  assert.equal(formspree.length, 1);
+  const f = formspree[0];
+  assert.equal(f.path, '/f/xkolgbbg');
+  assert.equal(f.headers.Accept, 'application/json');
+  const b = f.body;
+  assert.equal(b.case_id, L.case_id);
+  assert.equal(b.client_name, 'Sam Client');
+  assert.equal(b.email, 'sam@example.com', 'reply-to is the client');
+  assert.equal(b.client_phone, '+234 803 123 4567');
+  assert.equal(b.preferred_contact, 'WhatsApp');
+  assert.equal(b.message, 'Evenings are best.');
+  assert.equal(b.person_searched, 'Jane, age 29, Austin, Texas, United States');
+  if (!LIVE) assert.match(b.preview_counts, /^Username matches: 3 on 3 platforms · Image matches: 1 · Relevant web results: 2$/);
+  assert.equal(b.admin_link, `http://localhost:3000/admin.html?case=${L.case_id}`);
+  assert.match(b._subject, new RegExp(L.case_id));
+
+  assert.equal(emails.length, before + 1, 'client gets a confirmation when Resend is set');
+  assert.deepEqual(emails.at(-1).to, ['sam@example.com']);
+  assert.match(emails.at(-1).text, /within 24 hours/);
+});
+
+await step('lead: a second submit is accepted but not re-sent', async () => {
+  const r = await leadReq({ case_id: L.case_id, token: L.token, name: 'Sam Client', email: 'sam@example.com', contact_method: 'email' });
+  assert.equal(r.status, 200);
+  assert.equal(r.body.already, true);
+  assert.equal(formspree.length, 1);
+});
+
+let Z;
+await step('lead: zero-result scan, no RESEND_API_KEY, client emails skipped cleanly', async () => {
+  const saved = process.env.RESEND_API_KEY;
+  delete process.env.RESEND_API_KEY;
+  try {
+    let r = await call(scan.POST, req('/api/scan', { method: 'POST', headers: { 'x-forwarded-for': '10.1.0.2' },
+      body: { ...subject, usernames: {}, photo: null, first_name: 'Nobody' } }));
+    assert.equal(r.status, 200);
+    Z = r.body;
+    assert.equal(Z.preview.usernames.found, 0);
+    assert.equal(Z.preview.web.results, 0, 'counts stay real: nothing relevant for this name');
+    const before = emails.length;
+    r = await leadReq({ case_id: Z.case_id, token: Z.token, name: 'Ada', email: 'ada@example.com', contact_method: 'email' });
+    assert.equal(r.status, 200);
+    assert.equal(emails.length, before, 'no Resend call without a key');
+    assert.equal(formspree.at(-1).body.client_phone, '(not given)');
+    assert.match(formspree.at(-1).body.preview_counts, /Username matches: not run \(skipped\) · Image matches: not run \(skipped\) · Relevant web results: 0/);
+  } finally {
+    process.env.RESEND_API_KEY = saved;
+  }
+});
+
+await step('lead: if Formspree is down the lead is still saved and flagged', async () => {
+  const s1 = await call(scan.POST, req('/api/scan', { method: 'POST', headers: { 'x-forwarded-for': '10.1.0.3' }, body: { ...subject, usernames: {}, photo: null } }));
+  mocks.formspreeFail = true;
+  try {
+    const r = await leadReq({ case_id: s1.body.case_id, token: s1.body.token, name: 'Bo', email: 'bo@example.com', contact_method: 'email' });
+    assert.equal(r.status, 200);
+  } finally {
+    mocks.formspreeFail = false;
+  }
+  const row = db.profile_check_cases.find(x => x.id === s1.body.case_id);
+  assert.equal(row.status, 'lead');
+  assert.equal(row.lead.notified, false);
+});
+
+await step('admin: leads tab shows the lead with contact details and full scan data', async () => {
+  let r = await adminCall({ action: 'login' });
+  assert.equal(r.body.payments_enabled, false);
+  r = await adminCall({ action: 'list' });
+  assert.equal(r.status, 200);
+  const c = r.body.cases.find(x => x.id === L.case_id);
+  assert.ok(c, 'default list is leads');
+  assert.equal(c.lead.phone, '+234 803 123 4567');
+  assert.ok(r.body.cases.every(x => x.status === 'lead'));
+  r = await adminCall({ action: 'get', id: L.case_id });
+  assert.equal(r.body.case.lead.name, 'Sam Client');
+  assert.ok(r.body.items.usernames.length >= 60, 'every platform result is visible');
+  assert.ok(r.body.items.web.some(w => w.url.includes('club.test')));
+  assert.equal(r.body.items.image.length, 1);
+});
+
+await step('admin: mark contacted, then closed (starts the photo clock)', async () => {
+  let r = await adminCall({ action: 'set_status', id: L.case_id, status: 'contacted' });
+  assert.equal(r.status, 200);
+  let row = db.profile_check_cases.find(x => x.id === L.case_id);
+  assert.equal(row.status, 'contacted');
+  assert.ok(row.contacted_at);
+  r = await adminCall({ action: 'list', filter: 'contacted' });
+  assert.deepEqual(r.body.cases.map(x => x.id), [L.case_id]);
+
+  r = await adminCall({ action: 'set_status', id: L.case_id, status: 'closed' });
+  assert.equal(r.status, 200);
+  row = db.profile_check_cases.find(x => x.id === L.case_id);
+  assert.equal(row.status, 'closed');
+  assert.ok(row.closed_at);
+  const days = (new Date(row.photo_delete_after) - Date.now()) / 86400000;
+  assert.ok(days > 29.9 && days <= 30);
+  r = await adminCall({ action: 'list', filter: 'closed' });
+  assert.ok(r.body.cases.some(x => x.id === L.case_id));
+
+  r = await adminCall({ action: 'set_status', id: L.case_id, status: 'paid' });
+  assert.equal(r.status, 400, 'only lead statuses allowed');
+});
+
+await step('admin: scans without a contact request cannot be moved or published', async () => {
+  const s1 = await call(scan.POST, req('/api/scan', { method: 'POST', headers: { 'x-forwarded-for': '10.1.0.4' }, body: { ...subject, usernames: {}, photo: null } }));
+  let r = await adminCall({ action: 'set_status', id: s1.body.case_id, status: 'contacted' });
+  assert.equal(r.status, 400);
+  r = await adminCall({ action: 'publish', id: s1.body.case_id, report_text: 'x' });
+  assert.equal(r.status, 400);
+  r = await adminCall({ action: 'list', filter: 'scans' });
+  assert.ok(r.body.cases.some(x => x.id === s1.body.case_id));
+});
+
+await step('admin: optional report can still be published for a lead', async () => {
+  const r = await adminCall({ action: 'publish', id: L.case_id, report_text: 'Findings for Sam.', decisions: {} });
+  assert.equal(r.status, 200);
+  const row = db.profile_check_cases.find(x => x.id === L.case_id);
+  assert.equal(row.status, 'closed', 'lead status kept');
+  assert.ok(row.completed_at);
+  const token = new URL(r.body.link).searchParams.get('token');
+  const rep = await call(report.GET, req(`/api/report?case=${L.case_id}&token=${encodeURIComponent(token)}`));
+  assert.equal(rep.status, 200);
+  assert.equal(rep.body.report_text, 'Findings for Sam.');
+});
+
+/* ── paid flow (kept for PAYMENTS_ENABLED = true) ── */
+SETTINGS.PAYMENTS_ENABLED = true;
+await step('payments on: pricing comes from the single config value', async () => {
+  const r = await call(checkout.GET, req('/api/checkout'));
+  assert.equal(r.body.pricing.usd.display, '$14.99');
+  assert.equal(r.body.pricing.usd.amount, SETTINGS.priceUsdCents);
 });
 
 /* ── Stripe flow ── */
@@ -320,6 +509,7 @@ await step('without STRIPE_SECRET_KEY: status hides Stripe, checkout refuses it 
   const r = await call(status.GET, req('/api/status'));
   assert.deepEqual(r.body.payments, { stripe: true, paystack: true });
 });
+SETTINGS.PAYMENTS_ENABLED = false;
 
 await step('missing TinEye / Brave keys skip those steps cleanly', async () => {
   const saved = [process.env.TINEYE_API_KEY, process.env.BRAVE_SEARCH_API_KEY];
@@ -363,6 +553,8 @@ await step('cron deletes due photos and stale unpaid scans', async () => {
   a.photo_delete_after = new Date(Date.now() - 1000).toISOString();
   const stale = db.profile_check_cases.find(x => x.status === 'scanned_unpaid');
   stale.created_at = new Date(Date.now() - 31 * 86400000).toISOString();
+  const oldLead = db.profile_check_cases.find(x => x.id === Z.case_id);
+  oldLead.created_at = new Date(Date.now() - 31 * 86400000).toISOString();
 
   const r = await call(cron.GET, req('/api/cron-cleanup', { headers: { authorization: 'Bearer cron-test-secret' } }));
   assert.equal(r.status, 200);
@@ -373,6 +565,8 @@ await step('cron deletes due photos and stale unpaid scans', async () => {
   assert.ok(!bucket.has(`${SETTINGS.photoBucket}/${A.case_id}/subject.jpg`));
   assert.ok(!db.profile_check_cases.includes(stale));
   assert.equal(db.profile_check_cases.find(x => x.id === A.case_id).status, 'complete', 'completed case kept');
+  assert.ok(db.profile_check_cases.includes(oldLead), 'leads are never auto-deleted');
+  assert.ok(bucket.has(`${SETTINGS.photoBucket}/${L.case_id}/subject.jpg`), 'closed lead photo kept until its 30 days are up');
 });
 
 console.log(`\nAll ${passed} checks passed.\n`);

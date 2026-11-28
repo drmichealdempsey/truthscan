@@ -52,6 +52,15 @@ export function paidEmail(caseId) {
   return { subject: `Profile Check ${caseId} — payment confirmed`, html, text };
 }
 
+export function leadEmail(caseId) {
+  const html = layout('We have your request', `
+    <p ${p}>Thank you. An investigator will contact you ${escapeHtml(SETTINGS.leadResponseTime)} about your Profile Check.</p>
+    <p ${p}>Case ID: <strong style="font-family:'Courier New',monospace;color:#00E676;">${escapeHtml(caseId)}</strong></p>
+    <p ${p}>Keep this case ID in case you need to contact us.</p>`);
+  const text = `Thank you. An investigator will contact you ${SETTINGS.leadResponseTime}. Case ID: ${caseId}.`;
+  return { subject: `Profile Check ${caseId}: we have your request`, html, text };
+}
+
 export function reportEmail(caseId, link) {
   const html = layout('Your Profile Check report is ready', `
     <p ${p}>Your investigator has completed the manual deep check for case <strong style="font-family:'Courier New',monospace;color:#00E676;">${escapeHtml(caseId)}</strong>.</p>
