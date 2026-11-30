@@ -113,8 +113,20 @@ Lead events, each sent only after a successful submit and never with names, emai
 | `contact_form_lead` | the homepage contact form is accepted by Formspree (param `service`) |
 | `vera_lead` | a VERA chat lead reaches Formspree |
 
-In GA4 → Admin → Events, mark all three as **Key events**.
+| `text_click` | any "Text us" button or link is tapped, the desktop Text us panel is opened, or the number is copied (params `page_path`, `location`, `action` = `sms` / `open` / `copy`) |
+
+In GA4 → Admin → Events, mark `profile_check_request`, `contact_form_lead` and `vera_lead` as **Key events**, and `text_click` too if you want texting counted as a conversion. Note that `text_click` counts intent (the messages app opened), not a delivered text.
 
 The private pages (`/admin.html`, `/report.html`, `/client-portals/`) do not load analytics on purpose: report links carry a private token in the URL.
 
 There is no Google Ads tag on the site. When the new Google Ads account is ready, add it at the spot marked `GOOGLE ADS TAG GOES HERE` in `/analytics.js` (one `config` line plus the conversion events), or link GA4 to Google Ads and import the three key events as conversions.
+
+## 10. Texting (primary contact)
+The business number **+1 (734) 360-7299** (texts only, no calls) and the default message are set in **one place**: the top of `/textus.js`. Every public page loads that script:
+- Any link with `data-textus="<location>"` becomes a Text us control. On phones it opens the messages app with "Hi CheatTrace, I'd like a confidential consultation." already typed (`sms:+17343607299?&body=...`, works on iPhone and Android). On desktop it opens a panel with the number, a copy button and a QR code that opens the same text when scanned. The QR code is generated in the browser by `/vendor/qrcode.js` (MIT), so no outside service sees the number or message.
+- `<div data-textus-card="...">` renders the full Text us card (contact section on the homepage).
+- A floating "Text us" button appears on phones on every public page (bottom left, so it doesn't cover the VERA chat button). Admin, report and client portal pages don't load the script.
+- After a Profile Check request, the "Text us now" button pre-fills the reference number.
+- VERA offers texting as the fastest option and shows a tap-to-text button in the chat (marker `VERA_TEXT_US`).
+
+If the number ever changes, update `/textus.js`, then search the site for `7343607299` and `734) 360-7299` to update the plain links and the structured data in `index.html`.

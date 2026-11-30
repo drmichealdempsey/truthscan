@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <script src="/analytics.js"></script><!-- GA4 (ID set in /analytics.js). Google Ads tag: see the marked spot in /analytics.js -->
+<script src="/textus.js" defer></script><!-- shared "Text us" component: number and message are set in /textus.js -->
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Romance Scams Recovery | CheatTrace Blog</title>
@@ -22,6 +23,17 @@
     h2{font-family:var(--mono);font-size:1.05rem;color:var(--text);margin:2rem 0 1rem}
     .home-link{display:inline-flex;align-items:center;gap:8px;padding:12px 18px;border:1px solid var(--border);border-radius:8px;color:var(--green);margin-top:2rem}
     .home-link:hover{background:rgba(0,230,118,0.08)}
+    .cta-block{margin-top:2.25rem;padding:20px;border:1px solid rgba(0,230,118,0.3);border-radius:10px;background:rgba(0,230,118,0.05)}
+    .cta-title{font-family:var(--mono);font-weight:700;font-size:1rem;margin-bottom:.5rem}
+    .cta-block p{margin-bottom:1rem;color:var(--muted)}
+    .cta-actions{display:flex;gap:12px;flex-wrap:wrap}
+    .cta-text{display:inline-flex;align-items:center;padding:12px 20px;border-radius:8px;background:var(--green);color:#070A09;font-family:var(--mono);font-weight:700}
+    .cta-text:hover{background:#00C853}
+    .cta-pc{display:inline-flex;align-items:center;padding:12px 18px;border-radius:8px;border:1px solid var(--border);color:var(--green);font-family:var(--mono)}
+    .cta-pc:hover{background:rgba(0,230,118,0.08)}
+    .cta-note{margin-top:12px;font-family:var(--mono);font-size:12px;color:var(--muted)}
+    .brand-text{margin-left:auto;font-family:var(--mono);font-size:12px;color:var(--green)}
+    @media (max-width:520px){.brand-text{display:none}}
     @media (max-width:720px){body{padding:18px}.page{padding:18px}}
   </style>
 </head>
@@ -32,6 +44,7 @@
       <div>
         <div style="font-family:var(--mono);font-weight:700;color:var(--green);">CheatTrace Blog</div>
       </div>
+      <a class="brand-text" href="sms:+17343607299?&amp;body=Hi%20CheatTrace%2C%20I'd%20like%20a%20confidential%20consultation." data-textus="blog_header" title="Texts only, no calls">Text +1 (734) 360-7299</a>
     </div>
     <div class="label">Fraud Investigation</div>
     <h1>Romance Scams: How to Recover and Protect Yourself</h1>
@@ -50,7 +63,15 @@
     <h2>Where a Real Investigation Helps</h2>
     <p>Recovering funds directly is often difficult, especially when scammers operate overseas through layered financial systems designed to be hard to trace. This is where a professional fraud investigation adds real value — digital forensics work that can identify whether a profile is linked to known scam networks, trace digital footprints back toward a real identity, and build documentation that actually strengthens a case with banks, payment platforms, or law enforcement.</p>
     <p>Shame keeps a lot of people quiet after a scam, and that silence is exactly what lets it keep happening to others. You don't need to carry this by yourself, and you don't need to have it fully figured out before reaching out.</p>
-    <a class="home-link" href="/#contact" onclick="if(typeof veraToggle==='function'){veraToggle();return false;}return true;">Chat with VERA now →</a>
+    <div class="cta-block">
+      <div class="cta-title">Want to talk it through, confidentially?</div>
+      <p>Text an investigator. It is the fastest way to reach us, and you choose how much to share.</p>
+      <div class="cta-actions">
+        <a class="cta-text" href="sms:+17343607299?&amp;body=Hi%20CheatTrace%2C%20I'd%20like%20a%20confidential%20consultation." data-textus="blog_cta">Text us</a>
+        <a class="cta-pc" href="/profile-check.html">Request a Profile Check</a>
+      </div>
+      <div class="cta-note">+1 (734) 360-7299 · Texts only, no calls · Public data only, no hacking</div>
+    </div>
   </article>
 </body>
 </html>

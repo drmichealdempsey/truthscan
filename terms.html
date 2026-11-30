@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <script src="/analytics.js"></script><!-- GA4 (ID set in /analytics.js). Google Ads tag: see the marked spot in /analytics.js -->
+<script src="/textus.js" defer></script><!-- shared "Text us" component: number and message are set in /textus.js -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Terms &amp; Privacy — CheatTrace</title>
@@ -32,6 +33,9 @@ nav {
 .logo em { color: var(--green); font-style: normal; }
 .nav-a { font-family: var(--mono); font-size: 12px; color: var(--muted); text-decoration: none; text-transform: uppercase; letter-spacing: 0.06em; }
 .nav-a:hover { color: var(--green); }
+.nav-right { display: flex; gap: 18px; align-items: center; }
+.nav-a.nav-text { color: var(--green); }
+@media (max-width: 520px) { .nav-a.pc-link { display: none; } }
 main { max-width: 760px; margin: 0 auto; padding: 60px 1.5rem 90px; }
 .eyebrow { font-family: var(--mono); font-size: 11px; color: var(--green); letter-spacing: 0.18em; text-transform: uppercase; margin-bottom: 0.6rem; }
 .eyebrow::before { content: '// '; color: var(--dim); }
@@ -55,7 +59,10 @@ a { color: var(--green); }
 
 <nav>
   <a href="/" class="logo"><div class="logo-mark">CT</div>Cheat<em>Trace</em></a>
-  <a href="/profile-check.html" class="nav-a">Profile Check</a>
+  <div class="nav-right">
+    <a href="/profile-check.html" class="nav-a pc-link">Profile Check</a>
+    <a href="sms:+17343607299?&amp;body=Hi%20CheatTrace%2C%20I'd%20like%20a%20confidential%20consultation." class="nav-a nav-text" data-textus="nav" title="Texts only, no calls">Text +1 (734) 360-7299</a>
+  </div>
 </nav>
 
 <main>
@@ -114,6 +121,7 @@ a { color: var(--green); }
   <h3>What we collect</h3>
   <ul>
     <li><strong>About you:</strong> your name, email address, optional phone number, preferred contact method (email or text message), any message you send, and a hashed version of your IP address (used only for abuse prevention).</li>
+    <li><strong>If you text us:</strong> your phone number and the messages you send, used only to reply to you and handle your request.</li>
     <li><strong>About the person you want checked:</strong> the first name, age and location you enter, plus any public web results we find.</li>
     <li><strong>Your consent:</strong> a record that you confirmed you are 18+ and agreed to these terms.</li>
   </ul>
@@ -139,7 +147,7 @@ a { color: var(--green); }
 
   <!-- ═════════ CONTACT ═════════ -->
   <h2 id="contact">Contact</h2>
-  <p>Questions or data requests: <a href="mailto:admin@cheattrace.com">admin@cheattrace.com</a>. Please include your case ID if you have one.</p>
+  <p>Questions or data requests: text <a href="sms:+17343607299?&amp;body=Hi%20CheatTrace%2C%20I'd%20like%20a%20confidential%20consultation." data-textus="terms_contact">+1 (734) 360-7299</a> (texts only, no calls) or email <a href="mailto:admin@cheattrace.com">admin@cheattrace.com</a>. Please include your reference number if you have one.</p>
   <p><a href="/profile-check.html">← Back to Profile Check</a></p>
 </main>
 

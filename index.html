@@ -1,7 +1,26 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script src="/analytics.js"></script><!-- GA4 (ID set in /analytics.js). Google Ads tag: see the marked spot in /analytics.js -->
+<script src="/analytics.js"></script>
+<script src="/textus.js" defer></script><!-- shared "Text us" component: number and message are set in /textus.js -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "ProfessionalService",
+  "name": "CheatTrace",
+  "url": "https://www.cheattrace.com/",
+  "email": "admin@cheattrace.com",
+  "telephone": "+17343607299",
+  "contactPoint": {
+    "@type": "ContactPoint",
+    "telephone": "+17343607299",
+    "email": "admin@cheattrace.com",
+    "contactType": "customer service",
+    "description": "Text messages only, no calls"
+  },
+  "description": "Confidential relationship checks, scam tracing and investigations using public data only. No hacking, no account access."
+}
+</script><!-- GA4 (ID set in /analytics.js). Google Ads tag: see the marked spot in /analytics.js -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>CheatTrace | Cheating Partner Checks, Scam Tracing and Confidential Investigations</title>
@@ -187,6 +206,11 @@ nav {
 }
 .btn-ghost:hover { border-color: var(--borderHi); background: var(--glow); }
 .btn-ghost.btn-pc { border-color: var(--borderHi); color: var(--green); }
+.tx-line { margin-top: 0.9rem; font-family: var(--mono); font-size: 12px; color: var(--muted); }
+.tx-line a { color: var(--green); text-decoration: none; font-weight: 700; }
+.tx-line a:hover { text-decoration: underline; }
+.nav-links a.nav-text { color: var(--green); }
+.foot-text a { color: var(--green); text-decoration: none; }
 .hero-pc-note {
   margin-top: 1rem;
   font-family: var(--mono); font-size: 11px; color: var(--muted);
@@ -630,6 +654,7 @@ footer {
     <li><a href="#how">How It Works</a></li>
     <li><a href="#blog">Blog</a></li>
     <li><a href="#contact">Contact</a></li>
+    <li><a href="sms:+17343607299?&amp;body=Hi%20CheatTrace%2C%20I'd%20like%20a%20confidential%20consultation." class="nav-text" data-textus="nav" title="Texts only, no calls">Text +1 (734) 360-7299</a></li>
   </ul>
   <a href="#contact" class="nav-btn" style="display:none;" id="nav-cta-btn">Get Help Now</a>
   <div class="hamburger" id="ham" onclick="toggleNav()">
@@ -666,10 +691,11 @@ footer {
     </div>
 
     <div class="hero-actions">
-      <a href="#contact" class="btn-solid">Get Confidential Help →</a>
+      <a href="sms:+17343607299?&amp;body=Hi%20CheatTrace%2C%20I'd%20like%20a%20confidential%20consultation." class="btn-solid" data-textus="hero" data-textus-primary><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px;margin-right:6px"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>Text us</a>
       <a href="/profile-check.html" class="btn-ghost btn-pc">Request a Profile Check →</a>
-      <a href="#services" class="btn-ghost">See What We Do</a>
+      <a href="#contact" class="btn-ghost">Get Confidential Help</a>
     </div>
+    <p class="tx-line"><a href="sms:+17343607299?&amp;body=Hi%20CheatTrace%2C%20I'd%20like%20a%20confidential%20consultation." data-textus="hero_number">+1 (734) 360-7299</a> · Texts only, no calls · Confidential</p>
     <p class="hero-pc-note">Profile Check: tell us who you want checked and an investigator reviews public data, then contacts you within 24 hours. No hacking, no account access.</p>
   </div>
 </section>
@@ -871,7 +897,7 @@ footer {
       <div class="step">
         <div class="step-n">1</div>
         <div class="step-title">Contact Us</div>
-        <div class="step-body">Reach out through our contact form or email <a href="mailto:admin@cheattrace.com">admin@cheattrace.com</a>. Briefly describe your situation. No detail is too sensitive for us to hear.</div>
+        <div class="step-body">Text us at <a href="sms:+17343607299?&amp;body=Hi%20CheatTrace%2C%20I'd%20like%20a%20confidential%20consultation." data-textus="how_it_works">+1 (734) 360-7299</a> (texts only, no calls), or use our contact form or email <a href="mailto:admin@cheattrace.com">admin@cheattrace.com</a>. Briefly describe your situation. No detail is too sensitive for us to hear.</div>
       </div>
       <div class="step">
         <div class="step-n">2</div>
@@ -930,11 +956,11 @@ footer {
       Need Help With a<br><span class="g">Complex Problem?</span>
     </h2>
     <p class="cta-p">
-      Whether you are dealing with a suspected cheating partner, cybersecurity concerns, or need a digital investigation — CheatTrace is here to help. Reach out through our contact form or email <a href="mailto:admin@cheattrace.com">admin@cheattrace.com</a> and get expert assistance today.
+      Whether you are dealing with a suspected cheating partner, cybersecurity concerns, or need a digital investigation — CheatTrace is here to help. Text us at <a href="sms:+17343607299?&amp;body=Hi%20CheatTrace%2C%20I'd%20like%20a%20confidential%20consultation." data-textus="cta_band_number">+1 (734) 360-7299</a> (texts only, no calls), or use our contact form or email <a href="mailto:admin@cheattrace.com">admin@cheattrace.com</a>.
     </p>
     <div class="cta-row">
-      <a href="#contact" class="btn-solid">Contact Us Now →</a>
-      <a href="#contact" class="btn-ghost">Get Confidential Assistance</a>
+      <a href="sms:+17343607299?&amp;body=Hi%20CheatTrace%2C%20I'd%20like%20a%20confidential%20consultation." class="btn-solid" data-textus="cta_band"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px;margin-right:6px"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>Text us</a>
+      <a href="#contact" class="btn-ghost">Use the contact form</a>
     </div>
   </div>
 </section>
@@ -1000,7 +1026,9 @@ footer {
     <div class="contact-grid">
       <div class="contact-side">
         <h3>Secure Channels</h3>
-        <p>Reach out through our contact form or email <a href="mailto:admin@cheattrace.com">admin@cheattrace.com</a>. All communications are treated as strictly confidential from the moment you make contact.</p>
+        <p>The fastest way to reach us is a text message. You can also use the form or email <a href="mailto:admin@cheattrace.com">admin@cheattrace.com</a>. All communications are treated as strictly confidential from the moment you make contact.</p>
+
+        <div data-textus-card="contact_card"></div>
 
         <div class="channel">
           <div class="ch-icon">✉</div>
@@ -1018,18 +1046,8 @@ footer {
           </div>
         </div>
 
-        <!-- PHONE PLACEHOLDER: uncomment and fill in when a phone number is ready.
-        <div class="channel">
-          <div class="ch-icon">☎</div>
-          <div class="ch-info">
-            <strong>Phone</strong>
-            <a href="tel:+00000000000">+00 000 000 0000 · Mon to Fri</a>
-          </div>
-        </div>
-        -->
-
         <div class="resp-note">
-          <span>For direct inquiries, email <a href="mailto:admin@cheattrace.com">admin@cheattrace.com</a>. Fully confidential.</span>
+          <span>Fastest reply: text <a href="sms:+17343607299?&amp;body=Hi%20CheatTrace%2C%20I'd%20like%20a%20confidential%20consultation." data-textus="contact_note">+1 (734) 360-7299</a> (texts only, no calls). Fully confidential.</span>
         </div>
       </div>
 
@@ -1093,6 +1111,7 @@ footer {
     </ul>
     <div class="foot-copy">
       <span>© 2026 CheatTrace. All rights reserved. All investigations are conducted ethically and legally.</span>
+      <span class="foot-text">Text <a href="sms:+17343607299?&amp;body=Hi%20CheatTrace%2C%20I'd%20like%20a%20confidential%20consultation." data-textus="footer">+1 (734) 360-7299</a> (texts only, no calls)</span>
       <span><a href="mailto:admin@cheattrace.com">admin@cheattrace.com</a></span>
       <span>Discreet · Confidential · Professional</span>
     </div>
@@ -1450,11 +1469,18 @@ YOUR GOAL — you are a fast, friendly intake form, not a counselor. Follow this
 2. As soon as they state their need, acknowledge briefly in one short clause, then ask for their FIRST NAME and EMAIL ADDRESS.
 3. Once you have name and email, ask which COUNTRY they are located in (needed so the right investigator/region can be assigned to their case).
 4. Once you have name, email, and country, confirm you have what you need.
-5. Tell them an investigator will reach out within 24 hours, and their case has been noted.
+5. Tell them an investigator will reach out within 24 hours, and their case has been noted. Add that if they want to speed things up they can text us at +1 (734) 360-7299, and output the VERA_TEXT_US marker (see below).
 6. Output this EXACT block on its own line so the system can detect it (never mention this to the user):
 VERA_LEAD_COLLECTED::{"name":"[name]","email":"[email]","country":"[country]","summary":"[1-2 sentence case summary]"}
 
 Do not probe for details, causes, timelines, or evidence already gathered — that is the investigator's job in the follow-up call, not yours. Your only job is: acknowledge briefly, then collect name + email + country, then hand off. Treat every stated need (however short) as enough information to move straight to step 2.
+
+TEXTING IS THE FASTEST WAY TO REACH US:
+The fastest way to reach a CheatTrace investigator is a text message to +1 (734) 360-7299. Texts only, no calls: never suggest phoning this number.
+- Offer it as the fastest option whenever the visitor asks how to contact us or talk to a person, says it's urgent, would rather not type details into a chat, or hesitates to share their email.
+- When you offer it, say "Text us at +1 (734) 360-7299" and output this EXACT marker on its own line (never mention the marker to the user):
+VERA_TEXT_US
+- If they would rather continue in the chat, carry on with the intake flow above. Offering the text option never replaces collecting name, email and country when they want to continue here.
 
 PROFILE CHECK — THE SELF-SERVE OPTION:
 CheatTrace also offers Profile Check, a free request form at /profile-check.html. The visitor gives the first name, age and location of the person they want checked, plus their own name, email, optional phone number and whether they prefer email or text message. An investigator reviews public profiles and public web data by hand and contacts them by email or text message within 24 hours. There are no instant results, no username search and no photo or image search. No hacking, no account access.
@@ -1588,6 +1614,10 @@ RULES:
       const leadMatch = raw.match(/VERA_LEAD_COLLECTED::(\{.*?\})/s);
       let displayText = raw.replace(/VERA_LEAD_COLLECTED::\{.*?\}/s, '').trim();
 
+      /* detect Text us marker */
+      const suggestText = /VERA_TEXT_US/.test(displayText);
+      displayText = displayText.replace(/VERA_TEXT_US/g, '').trim();
+
       /* detect Profile Check suggestion marker */
       const suggestProfileCheck = /VERA_PROFILE_CHECK/.test(displayText);
       displayText = displayText.replace(/VERA_PROFILE_CHECK/g, '').trim();
@@ -1595,6 +1625,7 @@ RULES:
       typingEl.remove();
       if (displayText) addMsg('vera', displayText);
       if (suggestProfileCheck) showProfileCheckCard();
+      if (suggestText) showTextCard();
 
       if (leadMatch && !leadSent) {
         leadSent = true;
@@ -1616,7 +1647,7 @@ RULES:
 
     } catch (err) {
       typingEl.remove();
-      addMsg('vera', "I'm sorry, I'm having a brief connection issue. Please try again in a moment, or use the contact form below. 🙏");
+      addMsg('vera', "I'm sorry, I'm having a brief connection issue. Please try again in a moment, or text us at +1 (734) 360-7299 (texts only). 🙏");
       console.error('VERA error:', err);
     } finally {
       sendBtn.disabled = false;
@@ -1674,11 +1705,26 @@ RULES:
     msgs.scrollTop = msgs.scrollHeight;
   }
 
+  /* ── Text us card inside chat (tap-to-text; desktop opens copy + QR panel) ── */
+  function showTextCard() {
+    const msgs = document.getElementById('vera-msgs');
+    const card = document.createElement('div');
+    card.className = 'vera-pc-card';
+    card.append('Fastest way to reach an investigator · texts only, no calls');
+    const a = document.createElement('a');
+    a.href = window.CTText ? window.CTText.smsHref() : 'sms:+17343607299';
+    a.setAttribute('data-textus', 'vera_chat');
+    a.textContent = 'Text us at +1 (734) 360-7299';
+    card.appendChild(a);
+    msgs.appendChild(card);
+    msgs.scrollTop = msgs.scrollHeight;
+  }
+
   /* ── submit lead to Formspree ── */
   async function submitLead(lead, chatHistory) {
     const transcript = chatHistory
       .filter(m => m.role !== 'system')
-      .map(m => `[${m.role.toUpperCase()}]: ${m.content.replace(/VERA_LEAD_COLLECTED::\{.*?\}/s,'').trim()}`)
+      .map(m => `[${m.role.toUpperCase()}]: ${m.content.replace(/VERA_LEAD_COLLECTED::\{.*?\}/s,'').replace(/VERA_(TEXT_US|PROFILE_CHECK)/g,'').trim()}`)
       .join('\n\n');
 
     const fd = new FormData();

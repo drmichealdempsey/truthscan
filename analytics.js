@@ -8,7 +8,12 @@
      profile_check_request  /profile-check.html, after the request is saved
      contact_form_lead      homepage contact form, after Formspree accepts it
      vera_lead              VERA chat, after the lead reaches Formspree
-   Mark all three as Key events in GA4 > Admin > Events.
+     text_click             any "Text us" control (/textus.js): params page_path,
+                            location (hero, nav, floating_button, ...) and action
+                            (sms = tapped on mobile, open = desktop panel opened,
+                            copy = number copied)
+   Mark the first three as Key events in GA4 > Admin > Events. text_click can be a
+   Key event too, since texting is now the main way to contact us.
 
    Not loaded on /admin.html, /report.html or /client-portals/ on purpose: those
    are private pages, and report links carry a private token in the URL. */

@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
   <script src="/analytics.js"></script><!-- GA4 (ID set in /analytics.js). Google Ads tag: see the marked spot in /analytics.js -->
+  <script src="/textus.js" defer></script><!-- shared "Text us" component: number and message are set in /textus.js -->
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Thank You — CheatTrace</title>
@@ -35,6 +36,8 @@
     p{color:var(--muted);font-size:15px;line-height:1.6}
     .home-link{display:inline-block;margin-top:18px;padding:10px 14px;border:1px solid rgba(0,230,118,0.12);color:var(--green);text-decoration:none;font-family:var(--mono);font-size:13px}
     .home-link:hover{background:rgba(0,230,118,0.04)}
+    .home-link.tx-cta{background:var(--green);color:#070A09;font-weight:700;margin-right:10px}
+    .home-link.tx-cta:hover{background:#00C853}
     @media (max-width:640px){.card{padding:24px}}
   </style>
 </head>
@@ -51,8 +54,9 @@
     <h1>Thanks — we received your case details.</h1>
     <p>
       Your case details have been received. A licensed investigator will contact you within 24 hours to follow up.
-      If you need immediate assistance, use the contact form on the homepage or email <a href="mailto:admin@cheattrace.com">admin@cheattrace.com</a>.
+      If you need immediate assistance, the fastest way is to text us at <a href="sms:+17343607299?&amp;body=Hi%20CheatTrace%2C%20I'd%20like%20a%20confidential%20consultation." data-textus="thanks_number">+1 (734) 360-7299</a> (texts only, no calls). You can also email <a href="mailto:admin@cheattrace.com">admin@cheattrace.com</a>.
     </p>
+    <a class="home-link tx-cta" href="sms:+17343607299?&amp;body=Hi%20CheatTrace%2C%20I'd%20like%20a%20confidential%20consultation." data-textus="thanks_button">Text us now</a>
 
     <a class="home-link" href="/">Return to Homepage</a>
   </main>
