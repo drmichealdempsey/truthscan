@@ -490,7 +490,7 @@ textarea#report-text { width: 100%; min-height: 260px; resize: vertical; line-he
       line(v, k, v ? '' : 'NOT SET');
     }
     for (const [k, v] of Object.entries(h.optional_env || {})) {
-      line(v ? true : null, k + ' (optional)', v ? '' : ({ BRAVE_SEARCH_API_KEY: 'not set: no web search', RESEND_API_KEY: 'not set: no client confirmation emails', FORMSPREE_FORM_ID: 'not set: emails go to xkolgbbg' }[k] || 'not set'));
+      line(v ? true : null, k + ' (optional)', v ? '' : ({ BRAVE_SEARCH_API_KEY: 'not set: no web search', RESEND_API_KEY: 'not set: no client confirmation emails', FORMSPREE_FORM_ID: 'not set: emails go to the default form (see Formspree below)' }[k] || 'not set'));
     }
 
     head('Supabase');

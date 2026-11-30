@@ -14,8 +14,10 @@ export const SETTINGS = {
        page would need one adding before this is useful. */
   PAYMENTS_ENABLED: false,
 
-  /* request notifications go to this Formspree form (same one as the homepage contact form) */
-  formspreeFormId: 'xkolgbbg',
+  /* default Formspree form for request emails (same form as the homepage contact form).
+     Override with the FORMSPREE_FORM_ID env var in Vercel; use formspreeFormId() below.
+     The browser's copy lives in /site-config.js: keep them the same. */
+  formspreeFormId: 'xyewqbnp',
   leadResponseTime: 'within 24 hours',
 
   /* price — the one place pricing is set (smallest currency unit) */
@@ -55,6 +57,11 @@ export const ALLOWED_ORIGINS = [
   'http://localhost:3000',
   'http://127.0.0.1:5500'
 ];
+
+/* the Formspree form ID server code should use: env var first, then the default above */
+export function formspreeFormId() {
+  return (process.env.FORMSPREE_FORM_ID || '').trim() || SETTINGS.formspreeFormId;
+}
 
 export function siteUrl() {
   return (process.env.SITE_URL || SETTINGS.siteUrl).replace(/\/+$/, '');

@@ -162,10 +162,10 @@ await step('request is saved as a lead with everything, web search included', as
   assert.deepEqual(row.preview.web, { status: 'ok', reason: null, results: 1, stored: 3 });
 });
 
-await step('ONE Formspree email to xkolgbbg with everything needed to call back', async () => {
+await step('ONE Formspree email to xyewqbnp with everything needed to call back', async () => {
   assert.equal(formspree.length, 1);
   const f = formspree[0];
-  assert.equal(f.path, '/f/xkolgbbg');
+  assert.equal(f.path, '/f/xyewqbnp');
   assert.equal(f.headers.Accept, 'application/json');
   const b = f.body;
   assert.equal(b._subject, `New Profile Check request ${R.case_id} (Text message)`);
@@ -215,17 +215,21 @@ await step('without BRAVE_SEARCH_API_KEY or RESEND_API_KEY: no search, no client
   assert.equal(b.message, '(none)');
 });
 
-await step('FORMSPREE_FORM_ID overrides the form; FORMSPREE_SCAN_FORM_ID is ignored', async () => {
+await step('FORMSPREE_FORM_ID env var overrides the default form; blank falls back to xyewqbnp', async () => {
   process.env.FORMSPREE_FORM_ID = 'otherform';
-  process.env.FORMSPREE_SCAN_FORM_ID = 'scanform';
   try {
     await send(valid, '10.0.0.3');
   } finally {
     delete process.env.FORMSPREE_FORM_ID;
-    delete process.env.FORMSPREE_SCAN_FORM_ID;
   }
   assert.equal(formspree.at(-1).path, '/f/otherform');
-  assert.ok(!formspree.some(f => f.path === '/f/scanform'));
+  process.env.FORMSPREE_FORM_ID = '  ';
+  try {
+    await send(valid, '10.0.0.7');
+  } finally {
+    delete process.env.FORMSPREE_FORM_ID;
+  }
+  assert.equal(formspree.at(-1).path, '/f/xyewqbnp');
 });
 
 await step('Formspree down: request still saved, flagged not notified, visitor still thanked', async () => {
@@ -455,7 +459,8 @@ await step('health: all green, case lookup, test row cleaned up, no secrets in t
   assert.equal(db.profile_check_cases.length, before, 'test row deleted');
   assert.equal(h.supabase.case_lookup.found, true);
   assert.equal(h.formspree.ok, true);
-  assert.equal(h.formspree.form_id, 'xkolgbbg');
+  assert.equal(h.formspree.form_id, 'xyewqbnp');
+  assert.equal(h.formspree.endpoint, 'https://formspree.io/f/xyewqbnp');
   assert.equal(h.ok, true);
   const raw = JSON.stringify(h);
   for (const secret of [process.env.SUPABASE_SERVICE_ROLE_KEY, process.env.ADMIN_PASSWORD]) {

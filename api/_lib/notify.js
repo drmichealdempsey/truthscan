@@ -1,9 +1,10 @@
 /* Profile Check request notification to the investigator team through Formspree
    (the same form the homepage contact form posts to), so requests arrive by email
    like any other enquiry. One email per request. Needs no API key.
-   Form = FORMSPREE_FORM_ID env var, or the default in _config/settings.js (xkolgbbg). */
+   Form = formspreeFormId() in _config/settings.js: the FORMSPREE_FORM_ID env var,
+   or the default form ID set there. */
 
-import { SETTINGS, siteUrl } from '../_config/settings.js';
+import { formspreeFormId, siteUrl } from '../_config/settings.js';
 import { webSummary } from './websearch.js';
 
 const METHOD_LABELS = { email: 'Email', text: 'Text message' };
@@ -21,7 +22,7 @@ export function webSearchLine(web) {
 
 export function leadFields(row, lead) {
   return {
-    formId: process.env.FORMSPREE_FORM_ID || SETTINGS.formspreeFormId,
+    formId: formspreeFormId(),
     body: {
       _subject: `New Profile Check request ${row.id} (${METHOD_LABELS[lead.contact_method] || lead.contact_method})`,
       email: lead.email,                        /* Formspree uses this as the reply-to */

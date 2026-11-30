@@ -12,7 +12,7 @@ import { dbSelect, dbInsert, dbDelete, dbCount, supabaseHost, enc } from './_lib
 import { randomToken } from './_lib/crypto.js';
 import { validCaseId } from './_lib/cases.js';
 import { post } from './_lib/notify.js';
-import { SETTINGS, siteUrl } from './_config/settings.js';
+import { SETTINGS, siteUrl, formspreeFormId } from './_config/settings.js';
 
 /* required for Profile Check requests to work; BRAVE_SEARCH_API_KEY is optional (web search) */
 const REQUIRED = ['SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY', 'ADMIN_PASSWORD'];
@@ -128,8 +128,8 @@ async function supabaseChecks(caseId) {
 }
 
 async function formspreeCheck() {
-  const fromEnv = Boolean(process.env.FORMSPREE_FORM_ID);
-  const formId = process.env.FORMSPREE_FORM_ID || SETTINGS.formspreeFormId;
+  const fromEnv = Boolean((process.env.FORMSPREE_FORM_ID || '').trim());
+  const formId = formspreeFormId();
   const r = await post({
     formId,
     body: {

@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <script src="/analytics.js"></script>
+<script src="/site-config.js"></script><!-- front-end settings, incl. the Formspree form ID -->
 <script src="/textus.js" defer></script><!-- shared "Text us" component: number and message are set in /textus.js -->
 <script type="application/ld+json">
 {
@@ -1053,7 +1054,7 @@ footer {
 
       <div>
         <div class="form-ok" id="form-ok">✓ Message received. We will be in touch within 24 hours.</div>
-        <form class="contact-form" id="contact-form" action="https://formspree.io/f/xkolgbbg" method="POST">
+        <form class="contact-form" id="contact-form" action="" method="POST"><!-- action is set from /site-config.js -->
           <div class="field-row">
             <div class="field">
               <label for="fn">First Name</label>
@@ -1128,6 +1129,7 @@ document.querySelectorAll('a[href^="#"]').forEach(a =>
 
 const form = document.getElementById('contact-form');
 const ok   = document.getElementById('form-ok');
+form.action = window.CT_CONFIG_formspreeUrl();   /* Formspree form ID lives in /site-config.js */
 form.addEventListener('submit', async e => {
   e.preventDefault();
   try {
@@ -1427,10 +1429,9 @@ form.addEventListener('submit', async e => {
 (function() {
 
   /* ── CONFIG ── */
-  /* Leads currently route to Formspree form xkolgbbg, which forwards to drmichealdempsey@gmail.com. */
-  /* To switch lead delivery to admin@cheattrace.com instead, update the notification email */
-  /* in the Formspree dashboard for this form — no code change needed here. */
-  const FORMSPREE_ID = 'xkolgbbg';
+  /* Leads go to the Formspree form set in /site-config.js (CT_CONFIG.FORMSPREE_FORM_ID). */
+  /* To change where they are delivered, update the notification email in the Formspree */
+  /* dashboard for that form, or change the form ID in /site-config.js. */
   /* No API key here — it lives safely in Vercel environment variables */
   /* ──────────── */
 
@@ -1737,7 +1738,7 @@ RULES:
     fd.append('transcript', transcript);
 
     try {
-      const res = await fetch(`https://formspree.io/f/${FORMSPREE_ID}`, {
+      const res = await fetch(window.CT_CONFIG_formspreeUrl(), {
         method: 'POST', body: fd,
         headers: { Accept: 'application/json' }
       });

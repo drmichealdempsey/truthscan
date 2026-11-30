@@ -4,7 +4,7 @@
 Profile Check is a **request form**, not an automatic scan. No photos, no usernames, no instant results.
 1. On `/profile-check.html` the visitor gives the first name, age and city/state/country of the person they want checked, then their own name, email, optional phone number, preferred contact method (Email or Text message; the phone number is required for Text message) and an optional message.
 2. If `BRAVE_SEARCH_API_KEY` is set, the server runs one public web search (first name + city + age) **before saving**. The results are for you only (admin page + email); the visitor never sees them.
-3. The request is saved in Supabase with status `lead`, and **one** email is sent to you through Formspree (form `xkolgbbg`, the same as the homepage contact form) with everything: reference, client name/email/phone, preferred contact, message, the person to check, the web result count and a link straight to the case in `/admin.html`.
+3. The request is saved in Supabase with status `lead`, and **one** email is sent to you through Formspree (form `xyewqbnp` by default, the same form as the homepage contact form) with everything: reference, client name/email/phone, preferred contact, message, the person to check, the web result count and a link straight to the case in `/admin.html`.
 4. The visitor sees "Thank you. An investigator will contact you within 24 hours." and the GA4 event `profile_check_request` is sent (see section 9).
 5. You contact them, then mark the case **contacted** and later **closed** in the admin page.
 
@@ -26,13 +26,13 @@ Online payment is **off** (`PAYMENTS_ENABLED: false` in `api/_config/settings.js
 | `CRON_SECRET` | yes | long random string; Vercel Cron sends it to the daily cleanup |
 | `SITE_URL` | yes | `https://cheattrace.com` (used in admin links and report links) |
 | `BRAVE_SEARCH_API_KEY` | optional | one public web search per request; the count goes in your email and the results on the admin page. Skipped cleanly if empty |
-| `FORMSPREE_FORM_ID` | optional | overrides the request email form (default `xkolgbbg`, set in `settings.js`) |
+| `FORMSPREE_FORM_ID` | optional | Formspree form for request emails sent by the server. Defaults to `xyewqbnp` (set in `api/_config/settings.js`). The browser (contact form and VERA) reads its copy from `/site-config.js`: keep the two the same |
 | `RESEND_API_KEY` | optional | client emails (request confirmation, report links). If empty, all client emails are skipped and nothing breaks; your request emails go through Formspree and don't need it |
 | `EMAIL_FROM` | with Resend | e.g. `CheatTrace <reports@cheattrace.com>`. Domain must be verified in Resend |
 | `EMAIL_REPLY_TO` | optional | defaults to `admin@cheattrace.com` |
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `PAYSTACK_SECRET_KEY`, `ADMIN_NOTIFY_EMAIL` | only with payments on | not used while `PAYMENTS_ENABLED` is false |
 
-You can delete `TINEYE_API_KEY` and `FORMSPREE_SCAN_FORM_ID` from Vercel: nothing reads them any more. Redeploy after changing variables.
+You can delete `TINEYE_API_KEY` and any old scan-form variable from Vercel: nothing reads them any more. Redeploy after changing variables.
 
 ## 3. Payment webhooks and price (only when `PAYMENTS_ENABLED` is true)
 Both providers post to **`https://cheattrace.com/api/webhook`**.
@@ -130,3 +130,9 @@ The business number **+1 (734) 360-7299** (texts only, no calls) and the default
 - VERA offers texting as the fastest option and shows a tap-to-text button in the chat (marker `VERA_TEXT_US`).
 
 If the number ever changes, update `/textus.js`, then search the site for `7343607299` and `734) 360-7299` to update the plain links and the structured data in `index.html`.
+
+## 11. Changing the Formspree form
+All Formspree emails (Profile Check requests, the homepage contact form, VERA chat leads and the admin health check) go to **one** form, currently `xyewqbnp` (`https://formspree.io/f/xyewqbnp`). To switch forms:
+1. Browser side: change `FORMSPREE_FORM_ID` in `/site-config.js`.
+2. Server side: set the `FORMSPREE_FORM_ID` env var in Vercel (or change the default in `api/_config/settings.js`).
+3. Redeploy, then run **Run health check** in `/admin.html`: the Formspree line shows which form the server is using and whether Formspree accepted a test.
