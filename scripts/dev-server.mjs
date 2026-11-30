@@ -8,7 +8,6 @@
                                           memory (no keys needed). Payments go through
                                           a fake checkout page at /__mock/pay and sent
                                           emails are listed at /__mock/emails.
-                                          Add --live to probe real platforms.
 */
 
 import http from 'node:http';
@@ -37,8 +36,8 @@ if (MOCK) {
     delete process.env.STRIPE_WEBHOOK_SECRET;
     console.log('Stripe disabled (--no-stripe): Paystack only');
   }
-  mock = { ...m, state: m.installMocks({ live: process.argv.includes('--live') }) };
-  console.log('MOCK MODE: Supabase, Formspree, Stripe, Paystack, Resend, TinEye and Brave are faked in memory');
+  mock = { ...m, state: m.installMocks() };
+  console.log('MOCK MODE: Supabase, Formspree, Stripe, Paystack, Resend and Brave are faked in memory');
   console.log(`admin password: ${m.MOCK_ENV.ADMIN_PASSWORD}`);
 }
 
@@ -96,7 +95,7 @@ async function mockRoute(req, res) {
   if (url.pathname === '/__mock/emails') {
     res.writeHead(200, { 'Content-Type': 'application/json' });
     return res.end(JSON.stringify({
-      formspree_leads: mock.state.formspree.map(f => f.body),
+      formspree_requests: mock.state.formspree.map(f => f.body),
       emails: mock.state.emails.map(e => ({ to: e.to, subject: e.subject, text: e.text }))
     }, null, 2));
   }

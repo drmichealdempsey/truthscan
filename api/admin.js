@@ -4,7 +4,7 @@
 
 import { json, fail, handle, originAllowed, readJson, requireEnv, HttpError } from './_lib/http.js';
 import { randomToken, sha256Hex } from './_lib/crypto.js';
-import { dbSelect, dbUpdate, storageSignedUrl, enc } from './_lib/supabase.js';
+import { dbSelect, dbUpdate, enc } from './_lib/supabase.js';
 import { adminDenied } from './_lib/adminauth.js';
 import { validCaseId } from './_lib/cases.js';
 import { reviewItems, DECISIONS } from './_lib/findings.js';
@@ -40,7 +40,6 @@ const FILTERS = {
   lead:      ['lead', 'lead_at.asc'],
   contacted: ['contacted', 'contacted_at.desc'],
   closed:    ['closed', 'closed_at.desc'],
-  scans:     ['scanned_unpaid', 'created_at.desc'],
   paid:      ['paid', 'paid_at.asc'],
   complete:  ['complete', 'completed_at.desc'],
   all:       [null, 'created_at.desc']
@@ -99,12 +98,10 @@ async function loadCase(id) {
 
 async function get({ id }) {
   const row = await loadCase(id);
-  const photo_url = row.photo_path ? await storageSignedUrl(SETTINGS.photoBucket, row.photo_path) : null;
   delete row.client_token_hash;
   delete row.report_token_hash;
   return json({
     case: row,
-    photo_url,
     items: reviewItems(row.scan, row.review?.decisions)
   });
 }

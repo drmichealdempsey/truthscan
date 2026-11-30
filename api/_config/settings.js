@@ -7,13 +7,14 @@
 
 export const SETTINGS = {
   /* ONLINE PAYMENTS SWITCH
-     false (default): Profile Check is a lead flow. After the free scan the client
-       asks to speak to an investigator; no prices or checkout are shown anywhere.
-     true: the old paid flow (Stripe / Paystack checkout) is switched back on.
-       The payment code is kept in the repo for this. */
+     false (default): Profile Check is a free request form; no prices or checkout
+       are shown anywhere.
+     true: switches the checkout API (Stripe / Paystack) back on. The payment code is
+       kept in the repo, but the request form has no payment step any more, so the
+       page would need one adding before this is useful. */
   PAYMENTS_ENABLED: false,
 
-  /* lead notifications go to this Formspree form (same one as the homepage contact form) */
+  /* request notifications go to this Formspree form (same one as the homepage contact form) */
   formspreeFormId: 'xkolgbbg',
   leadResponseTime: 'within 24 hours',
 
@@ -30,23 +31,19 @@ export const SETTINGS = {
   siteUrl: 'https://cheattrace.com',
 
   /* anti-abuse */
-  scansPerHourPerIp:      5,
+  requestsPerHourPerIp:   5,
   adminFailsPerHourPerIp: 10,
 
-  /* scan behaviour */
-  maxUsernames:          4,     /* distinct usernames checked per scan */
-  usernameConcurrency:   24,    /* parallel requests during the username sweep */
-  requestTimeoutMs:      8000,  /* per-request timeout for platform / API calls */
+  /* optional web search (only if BRAVE_SEARCH_API_KEY is set) */
+  requestTimeoutMs:      8000,
   maxWebResultsStored:   20,
-  maxImageMatchesStored: 25,
 
   /* privacy */
   photoRetentionDaysAfterComplete: 30,
   unpaidCaseRetentionDays:         30,
 
-  /* storage */
-  photoBucket: 'profile-check-photos',
-  maxPhotoBytes: 5 * 1024 * 1024
+  /* legacy: photos from the old instant scan are only ever deleted (cron), never uploaded */
+  photoBucket: 'profile-check-photos'
 };
 
 /* origins allowed to call the browser-facing endpoints */

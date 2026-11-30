@@ -185,7 +185,6 @@ textarea#report-text { width: 100%; min-height: 260px; resize: vertical; line-he
         <button class="tab active" data-filter="lead">Leads · to contact</button>
         <button class="tab" data-filter="contacted">Contacted</button>
         <button class="tab" data-filter="closed">Closed</button>
-        <button class="tab" data-filter="scans">Scans only (no contact request)</button>
         <button class="tab pay-tab hidden" data-filter="paid">Paid · to do</button>
         <button class="tab pay-tab hidden" data-filter="complete">Complete</button>
         <button class="tab" data-filter="all">All</button>
@@ -193,7 +192,7 @@ textarea#report-text { width: 100%; min-height: 260px; resize: vertical; line-he
       <div class="card">
         <table>
           <thead><tr>
-            <th>Case</th><th>Subject</th><th class="hide-sm">Client</th><th class="hide-sm">Preview</th><th>Status</th><th class="hide-sm">Date</th>
+            <th>Case</th><th>Subject</th><th class="hide-sm">Client</th><th class="hide-sm">Web search</th><th>Status</th><th class="hide-sm">Date</th>
           </tr></thead>
           <tbody id="rows"></tbody>
         </table>
@@ -223,17 +222,7 @@ textarea#report-text { width: 100%; min-height: 260px; resize: vertical; line-he
 
       <div class="card">
         <div class="card-h"><span>Subject</span></div>
-        <div class="card-b"><div class="subject-row"><img id="cv-photo" class="hidden" alt="Subject photo"><div class="kv" id="cv-subject"></div></div></div>
-      </div>
-
-      <div class="card">
-        <div class="card-h"><span>Username check</span><span id="cv-u-sum"></span></div>
-        <div class="card-b" id="cv-users"></div>
-      </div>
-
-      <div class="card">
-        <div class="card-h"><span>Reverse image search</span><span id="cv-i-sum"></span></div>
-        <div class="card-b" id="cv-image"></div>
+        <div class="card-b"><div class="kv" id="cv-subject"></div></div>
       </div>
 
       <div class="card">
@@ -359,7 +348,7 @@ textarea#report-text { width: 100%; min-height: 260px; resize: vertical; line-he
       cases.forEach(c => {
         const s = c.subject || {};
         const p = c.preview || {};
-        const pv = `${p.usernames?.found ?? 0} user · ${p.image?.matches ?? 0} img · ${p.web?.results ?? 0} web`;
+        const pv = p.web?.status === 'ok' ? `${p.web.results ?? 0} relevant` : 'not run';
         const ld = c.lead || {};
         rows.append(el('tr', { class: 'click', onclick: () => openCase(c.id) },
           el('td', { class: 'mono', text: c.id }),
@@ -418,84 +407,31 @@ textarea#report-text { width: 100%; min-height: 260px; resize: vertical; line-he
     pairs.forEach(([k, v]) => container.append(el('div', {}, el('div', { class: 'k', text: k }), el('div', { class: 'v' }, v ?? '—'))));
   }
 
-  function renderCase({ case: c, items, photo_url }) {
+  function renderCase({ case: c, items }) {
     $('cv-title').textContent = `Case ${c.id}`;
     $('cv-status').textContent = c.status.replace('_', ' ');
     kv($('cv-meta'), [
       ['Client email', c.client_email],
-      ['Scanned', fmt(c.created_at)],
+      ['Received', fmt(c.created_at)],
       ...(c.paid_at ? [['Paid', `${fmt(c.paid_at)} · ${c.payment_provider} · ${c.currency?.toUpperCase()} ${(c.amount / 100).toFixed(2)}`]] : []),
-      ['Scan notified', c.scan_notified === true ? 'yes (Formspree)' : c.scan_notified === false ? 'NO: Formspree failed' : 'unknown (older scan, or run the latest SQL)'],
-      ['Report published', c.completed_at ? fmt(c.completed_at) : 'no'],
-      ['Photo deletes', c.photo_deleted_at ? 'deleted ' + fmt(c.photo_deleted_at) : (c.photo_delete_after ? fmt(c.photo_delete_after) : (c.photo_path ? '30 days after publish or close' : 'no photo'))]
+      ['Report published', c.completed_at ? fmt(c.completed_at) : 'no']
     ]);
 
     renderLead(c);
     const s = c.subject || {};
-    const known = Object.entries(s.known_usernames || {}).map(([k, v]) => `${k}: @${v}`).join(' · ');
     kv($('cv-subject'), [
       ['First name', s.first_name], ['Age', String(s.age)],
-      ['Location', [s.city, s.region, s.country].filter(Boolean).join(', ')],
-      ['Usernames', known || 'none']
+      ['Location', [s.city, s.region, s.country].filter(Boolean).join(', ')]
     ]);
-    const img = $('cv-photo');
-    if (photo_url) { img.src = photo_url; img.classList.remove('hidden'); } else img.classList.add('hidden');
-
-    /* usernames */
-    const pv = c.preview?.usernames || {};
-    $('cv-u-sum').textContent = c.scan?.usernames?.status === 'skipped'
-      ? 'skipped'
-      : `${pv.found} found · ${pv.platforms_checked - pv.platforms_unverifiable} verifiable · ${pv.platforms_unverifiable} unverifiable · ${pv.platforms_manual} manual`;
-    const box = $('cv-users');
-    box.textContent = '';
-    const groups = [
-      ['found', 'Found (counted in preview)', true],
-      ['manual', 'Manual check needed (not probed automatically)', true],
-      ['unverifiable', 'Could not verify automatically (blocked / site returns the same page for everyone)', false],
-      ['not_found', 'Not found', false],
-      ['skipped', 'Skipped (username format not allowed on that site)', false]
-    ];
-    if (!items.usernames.length) box.append(el('div', { class: 'empty', text: 'No usernames were entered.' }));
-    groups.forEach(([state, title, open]) => {
-      const list = items.usernames.filter(u => u.state === state);
-      if (!list.length) return;
-      const table = el('table', {},
-        el('thead', {}, el('tr', {}, el('th', { text: 'Platform' }), el('th', { text: 'Username' }), el('th', { class: 'hide-sm', text: 'HTTP' }), el('th', { text: 'Link' }), el('th', { text: 'Decision' }))),
-        el('tbody', {}, list.map(u => el('tr', {},
-          el('td', {}, u.platform, el('div', { class: 'muted', style: 'font-size:11px', text: u.category })),
-          el('td', { class: 'mono st-' + u.state, text: '@' + u.username }),
-          el('td', { class: 'hide-sm mono muted', text: u.http ?? '' }),
-          el('td', {}, link(u.url, 'open ↗')),
-          el('td', {}, decisionSelect(u))
-        )))
-      );
-      const d = el('details', open ? { open: '' } : {}, el('summary', { text: `${title} — ${list.length}` }), table);
-      box.append(d);
-    });
-
-    /* image */
-    const im = c.scan?.image || {};
-    $('cv-i-sum').textContent = im.status === 'ok' ? `${items.image.length} match${items.image.length === 1 ? '' : 'es'} (TinEye total ${im.total_reported ?? '?'})` : `${im.status} ${im.reason ? '· ' + im.reason : ''}`;
-    const ib = $('cv-image');
-    ib.textContent = '';
-    if (!items.image.length) ib.append(el('div', { class: 'empty', text: im.status === 'ok' ? 'No matches.' : 'Not run: ' + (im.reason || im.status) }));
-    else ib.append(el('table', {},
-      el('thead', {}, el('tr', {}, el('th', { text: 'Domain' }), el('th', { text: 'Pages' }), el('th', { text: 'Decision' }))),
-      el('tbody', {}, items.image.map(m => el('tr', {},
-        el('td', {}, m.domain || '—', el('div', {}, link(m.image_url, 'image ↗'))),
-        el('td', {}, (m.backlinks || []).map(b => el('div', {}, link(b.page, b.page)))),
-        el('td', {}, decisionSelect(m))
-      )))
-    ));
 
     /* web */
     const w = c.scan?.web || {};
     const rel = items.web.filter(r => r.relevant).length;
-    $('cv-w-sum').textContent = w.status === 'ok' ? `${items.web.length} stored · ${rel} relevant (counted)` : `${w.status} ${w.reason ? '· ' + w.reason : ''}`;
+    $('cv-w-sum').textContent = w.status === 'ok' ? `${items.web.length} stored · ${rel} relevant` : (w.reason === 'not_configured' ? 'not run (BRAVE_SEARCH_API_KEY not set)' : `${w.status || 'not run'} ${w.reason ? '· ' + w.reason : ''}`);
     const wb = $('cv-web');
     wb.textContent = '';
     if (w.queries?.length) wb.append(el('div', { class: 'note', style: 'margin-bottom:10px', text: 'Queries: ' + w.queries.map(q => `${q.q} (${q.status}, ${q.count})`).join(' · ') }));
-    if (!items.web.length) wb.append(el('div', { class: 'empty', text: w.status === 'ok' ? 'No results.' : 'Not run: ' + (w.reason || w.status) }));
+    if (!items.web.length) wb.append(el('div', { class: 'empty', text: w.status === 'ok' ? 'No results.' : 'Not run: ' + (w.reason === 'not_configured' ? 'web search is not set up' : (w.reason || w.status || 'no data')) }));
     else wb.append(el('table', {},
       el('thead', {}, el('tr', {}, el('th', { text: 'Result' }), el('th', { text: 'Decision' }))),
       el('tbody', {}, items.web.map(r => el('tr', {},
@@ -551,7 +487,10 @@ textarea#report-text { width: 100%; min-height: 260px; resize: vertical; line-he
 
     head('Environment variables (set / not set)');
     for (const [k, v] of Object.entries(h.env)) {
-      line(v, k, v ? '' : (k === 'FORMSPREE_SCAN_FORM_ID' ? 'not set: scan emails go to the default form' : 'NOT SET'));
+      line(v, k, v ? '' : 'NOT SET');
+    }
+    for (const [k, v] of Object.entries(h.optional_env || {})) {
+      line(v ? true : null, k + ' (optional)', v ? '' : ({ BRAVE_SEARCH_API_KEY: 'not set: no web search', RESEND_API_KEY: 'not set: no client confirmation emails', FORMSPREE_FORM_ID: 'not set: emails go to xkolgbbg' }[k] || 'not set'));
     }
 
     head('Supabase');
@@ -563,19 +502,17 @@ textarea#report-text { width: 100%; min-height: 260px; resize: vertical; line-he
       line(s.read_cases.ok, 'Read cases table', err(s.read_cases));
       line(s.read_rate_limits.ok, 'Read rate-limit table', err(s.read_rate_limits));
       if (s.cases_total != null) line(null, `Cases in this database: ${s.cases_total}`);
-      line(s.columns.ok, s.columns.ok ? 'All columns present (incl. scan_notified)' : 'Missing columns: ' + (s.columns.missing || []).join(', '), s.columns.fix || s.columns.error || '');
+      line(s.columns.ok, s.columns.ok ? 'All columns present' : 'Missing columns: ' + (s.columns.missing || []).join(', '), s.columns.fix || s.columns.error || '');
       line(s.write_test.insert.ok, 'Write test: insert', err(s.write_test.insert));
-      line(s.write_test.update_scan_notified.ok, 'Write test: update scan_notified', err(s.write_test.update_scan_notified));
       line(s.write_test.delete.ok, 'Write test: delete test row', err(s.write_test.delete) + (s.write_test.leftover_row ? ` · delete row ${s.write_test.leftover_row} by hand` : ''));
-      line(s.photo_bucket.ok && s.photo_bucket.private, 'Photo bucket exists and is private', err(s.photo_bucket) || (s.photo_bucket.ok && !s.photo_bucket.private ? 'bucket is PUBLIC' : ''));
       if (s.case_lookup) {
         const c = s.case_lookup;
         line(c.ok ? c.found : false, `Case ${c.case_id}: ${c.ok ? (c.found ? 'found' : 'NOT in this database') : 'lookup failed'}`,
-          c.found ? `status ${c.status} · created ${fmt(c.created_at)}${'scan_notified' in c ? ' · scan notified ' + (c.scan_notified === true ? 'yes' : c.scan_notified === false ? 'NO' : 'unknown') : ''}` : err(c));
+          c.found ? `status ${c.status} · created ${fmt(c.created_at)}` : err(c));
       }
     }
 
-    head('Formspree (scan emails)');
+    head('Formspree (request emails)');
     const f = h.formspree;
     if (f.skipped) line(null, 'Not tested', f.skipped);
     else {

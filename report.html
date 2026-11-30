@@ -221,7 +221,6 @@ a { color:var(--emerald); }
     <div class="case-meta-grid">
       <div><div class="meta-label">Searched for</div><div class="meta-value" id="m-name"></div></div>
       <div><div class="meta-label">Location</div><div class="meta-value" id="m-place"></div></div>
-      <div><div class="meta-label">Usernames</div><div class="meta-value" id="m-users"></div></div>
       <div><div class="meta-label">Completed</div><div class="meta-value" id="m-date"></div></div>
     </div>
   </div>
@@ -237,12 +236,6 @@ a { color:var(--emerald); }
 
   <!-- FINDINGS -->
   <div class="section">
-    <div class="section-label">Username Matches <span id="c-users"></span></div>
-    <div class="ev-grid" id="g-users"></div>
-
-    <div class="section-label">Image Matches <span id="c-image"></span></div>
-    <div class="ev-grid" id="g-image"></div>
-
     <div class="section-label">Public Web Results <span id="c-web"></span></div>
     <div class="ev-grid" id="g-web"></div>
 
@@ -251,7 +244,7 @@ a { color:var(--emerald); }
 
   <!-- STATS -->
   <div class="section">
-    <div class="section-label">Scan Coverage</div>
+    <div class="section-label">Summary</div>
     <div class="stats-grid" id="stats"></div>
   </div>
 
@@ -341,38 +334,21 @@ a { color:var(--emerald); }
     $('case-id').textContent = 'CASE #' + d.case_id;
     $('m-name').textContent = `${s.first_name || '—'}${s.age ? ', ' + s.age : ''}`;
     $('m-place').textContent = [s.city, s.region, s.country].filter(Boolean).join(', ') || '—';
-    $('m-users').textContent = (s.usernames || []).length ? s.usernames.map(u => '@' + u).join(', ') : 'None given';
     $('m-date').textContent = d.completed_at
       ? new Date(d.completed_at).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })
       : '—';
     $('report-text').textContent = d.report_text || 'No written notes were added.';
 
-    const f = d.findings || { usernames: [], image: [], web: [] };
-    const catName = { dating: 'Dating & adult', social: 'Social', creator: 'Creator & marketplace', community: 'Community', tech: 'Tech & blogs' };
-
-    fill('g-users', 'c-users', f.usernames, u => card({
-      cat: catName[u.category] || u.category, decision: u.decision,
-      name: u.platform, sub: '@' + u.username, url: u.url, linkText: 'View public profile →'
-    }), 'No username matches were found on public platforms.');
-
-    fill('g-image', 'c-image', f.image, m => card({
-      cat: 'Reverse image search', decision: m.decision,
-      name: m.domain || 'Image match',
-      desc: (m.backlinks || []).length ? `Appears on ${m.backlinks.length} page${m.backlinks.length === 1 ? '' : 's'} on this site.` : '',
-      url: (m.backlinks && m.backlinks[0] && m.backlinks[0].page) || m.image_url,
-      linkText: 'View page →'
-    }), d.stats.image_search === 'ok' ? 'No copies of the photo were found on the public web.' : 'Reverse image search was not part of this check.');
+    const f = { web: [], ...(d.findings || {}) };
 
     fill('g-web', 'c-web', f.web, w => card({
       cat: 'Web result', decision: w.decision,
       name: w.title || w.url, desc: w.description, url: w.url, linkText: 'Open result →'
-    }), d.stats.web_search === 'ok' ? 'No public web results mentioned these details.' : 'Public web search was not part of this check.');
+    }), 'No public web results are listed for this check. See the investigator\'s report above.');
 
-    const st = d.stats || {};
     const stats = [
-      [f.usernames.length + f.image.length + f.web.length, 'Total findings'],
-      [[...f.usernames, ...f.image, ...f.web].filter(x => x.decision === 'confirmed').length, 'Confirmed'],
-      [Math.max(0, (st.platforms_checked || 0) - (st.platforms_unverifiable || 0)), 'Platforms checked']
+      [f.web.length, 'Public web findings'],
+      [f.web.filter(x => x.decision === 'confirmed').length, 'Confirmed by investigator']
     ];
     stats.forEach(([v, l]) => {
       const c = el('div', 'stat-card');

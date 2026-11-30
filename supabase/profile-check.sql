@@ -2,6 +2,8 @@
 -- CheatTrace Profile Check — Supabase schema
 -- Run once in Supabase → SQL Editor → New query → Run.
 -- Safe to re-run.
+-- Each Profile Check request is saved as one row with status 'lead'.
+-- (photo / scan / payment columns are kept for older rows and the optional paid flow)
 -- ═══════════════════════════════════════════════════
 
 -- ── cases ──
@@ -16,13 +18,13 @@ create table if not exists public.profile_check_cases (
   client_token_hash   text not null,                    -- sha256 of the token held by the client's browser
   report_token_hash   text,                             -- sha256 of the token in the emailed report link
 
-  subject             jsonb not null,                   -- first_name, age, city, region, country, usernames
-  photo_path          text,                             -- object path in the private bucket
+  subject             jsonb not null,                   -- first_name, age, city, region, country
+  photo_path          text,                             -- legacy: old instant-scan photos (cron deletes them)
   photo_delete_after  timestamptz,
   photo_deleted_at    timestamptz,
 
-  scan                jsonb not null,                   -- full raw scan output (admin only)
-  preview             jsonb not null,                   -- counts shown before payment
+  scan                jsonb not null,                   -- { web: optional Brave results } (admin only)
+  preview             jsonb not null,                   -- { web: { results, stored } } counts for admin + email
   review              jsonb not null default '{}'::jsonb, -- admin match decisions
   report_text         text,
 
@@ -42,8 +44,6 @@ alter table public.profile_check_cases add column if not exists lead         jso
 alter table public.profile_check_cases add column if not exists lead_at      timestamptz;
 alter table public.profile_check_cases add column if not exists contacted_at timestamptz;
 alter table public.profile_check_cases add column if not exists closed_at    timestamptz;
--- scan notification to the investigator team (Formspree): true = sent, false = failed
-alter table public.profile_check_cases add column if not exists scan_notified boolean;
 alter table public.profile_check_cases drop constraint if exists profile_check_cases_status_check;
 alter table public.profile_check_cases add constraint profile_check_cases_status_check
   check (status in ('scanned_unpaid', 'lead', 'contacted', 'closed', 'paid', 'complete'));
@@ -69,7 +69,7 @@ create trigger profile_check_cases_touch
 -- ── rate limits (IP addresses stored only as salted hashes) ──
 create table if not exists public.profile_check_rate_limits (
   id          bigserial primary key,
-  kind        text not null,                            -- 'scan' | 'admin_fail'
+  kind        text not null,                            -- 'request' | 'admin_fail'
   ip_hash     text not null,
   created_at  timestamptz not null default now()
 );
@@ -85,12 +85,6 @@ alter table public.profile_check_rate_limits enable row level security;
 revoke all on public.profile_check_cases       from anon, authenticated;
 revoke all on public.profile_check_rate_limits from anon, authenticated;
 
--- ── private photo bucket ──
-insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-values ('profile-check-photos', 'profile-check-photos', false, 5242880, array['image/jpeg', 'image/png'])
-on conflict (id) do update
-  set public = false,
-      file_size_limit = excluded.file_size_limit,
-      allowed_mime_types = excluded.allowed_mime_types;
--- No storage policies are created for this bucket, so only the service role can
--- upload, read or delete. The admin page views photos through short-lived signed URLs.
+-- No storage bucket is needed: Profile Check no longer accepts photos.
+-- If an older 'profile-check-photos' bucket exists, the daily cleanup empties it of
+-- old photos; you can delete the bucket in Supabase > Storage once it is empty.

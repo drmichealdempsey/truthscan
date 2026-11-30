@@ -66,15 +66,6 @@ export async function dbDelete(table, query) {
   await check(res, `delete ${table}`);
 }
 
-export async function storageUpload(bucket, path, bytes, contentType) {
-  const res = await fetch(`${base()}/storage/v1/object/${bucket}/${path}`, {
-    method: 'POST',
-    headers: headers({ 'Content-Type': contentType, 'x-upsert': 'true' }),
-    body: bytes
-  });
-  await check(res, 'storage upload');
-}
-
 export async function storageRemove(bucket, paths) {
   if (!paths.length) return;
   const res = await fetch(`${base()}/storage/v1/object/${bucket}`, {
@@ -83,19 +74,6 @@ export async function storageRemove(bucket, paths) {
     body: JSON.stringify({ prefixes: paths })
   });
   await check(res, 'storage remove');
-}
-
-/* short-lived signed URL so the admin can view a private photo */
-export async function storageSignedUrl(bucket, path, expiresIn = 3600) {
-  const res = await fetch(`${base()}/storage/v1/object/sign/${bucket}/${path}`, {
-    method: 'POST',
-    headers: headers({ 'Content-Type': 'application/json' }),
-    body: JSON.stringify({ expiresIn })
-  });
-  if (!res.ok) return null;
-  const data = await res.json();
-  const signed = data.signedURL || data.signedUrl;
-  return signed ? `${base()}/storage/v1${signed}` : null;
 }
 
 /* row count without fetching rows (PostgREST Content-Range header) */
@@ -107,12 +85,6 @@ export async function dbCount(table, query = '') {
   const range = res.headers.get('content-range') || '';
   const total = Number(range.split('/')[1]);
   return Number.isFinite(total) ? total : null;
-}
-
-export async function storageBucket(bucket) {
-  const res = await fetch(`${base()}/storage/v1/bucket/${bucket}`, { headers: headers() });
-  await check(res, 'storage bucket');
-  return res.json();
 }
 
 export const enc = encodeURIComponent;

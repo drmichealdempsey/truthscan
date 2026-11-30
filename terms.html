@@ -71,7 +71,7 @@ a { color: var(--green); }
   <h2 id="terms">Profile Check Terms</h2>
 
   <h3>What Profile Check is</h3>
-  <p>Profile Check is a search of <strong>publicly available information</strong>. The instant scan looks for the usernames you give us on public platforms, runs a reverse image search on any photo you upload, and searches the public web. If you ask to speak to an investigator, they contact you, review the results by hand and check additional public sources.</p>
+  <p>Profile Check is a confidential check of <strong>publicly available information</strong>. You tell us the first name, age and location of the person you want checked, and how to reach you. An investigator reviews public profiles and public web pages by hand and contacts you to talk through what they find. There are no instant or automatic results.</p>
 
   <h3>What it is not</h3>
   <ul>
@@ -88,22 +88,21 @@ a { color: var(--green); }
     <li>The person you are searching for is an adult.</li>
     <li>You have a legitimate personal reason for the search, such as checking whether a partner or a match is who they say they are.</li>
     <li>You will not use the results to stalk, harass, threaten, intimidate or harm anyone, or to contact someone who has made clear they don't want contact, or in breach of any court order.</li>
-    <li>You have the right to use any photo you upload.</li>
     <li>The information you enter is accurate to the best of your knowledge.</li>
   </ul>
   <p>We may refuse or stop any check that appears to break these terms. If you have paid for any work, we refund it in that case, unless the check was used for harassment or another unlawful purpose.</p>
 
   <h3>About the results</h3>
-  <p>Matches are <strong>possible matches from public sources and may not be the same person</strong>. Usernames, names and photos are often shared by different people. Confirm before acting. The investigator marks each match as confirmed or not confirmed based on their professional judgement, but we cannot guarantee that any result is complete or correct. A scan that finds nothing does not prove that no profile exists.</p>
-  <p>The numbers in the instant scan preview are the real counts from that scan. We never show invented or placeholder results.</p>
+  <p>Anything we find is a <strong>possible match from public sources and may not be the same person</strong>. Names and locations are often shared by different people. Confirm before acting. The investigator uses their professional judgement, but we cannot guarantee that any result is complete or correct. Finding nothing does not prove that no profile exists.</p>
+  <p>We never show or send invented or placeholder results.</p>
 
   <!-- If online payment is switched back on (PAYMENTS_ENABLED = true in api/_config/settings.js),
        replace the "Cost" section below with this one:
   <h3>Payment &amp; refunds</h3>
-  <p>The instant scan is free. Unlocking the full results and the manual deep check is a one-off payment, processed by Stripe (USD) or Paystack (NGN). We never see or store your card details. If we can't deliver your report, we refund you in full. Because the service is a search of public information, a report that finds few or no matches is still a delivered service. If you think something went wrong, email us and we'll put it right.</p>
+  <p>Sending a Profile Check request is free. Unlocking the full results and the manual deep check is a one-off payment, processed by Stripe (USD) or Paystack (NGN). We never see or store your card details. If we can't deliver your report, we refund you in full. Because the service is a search of public information, a report that finds few or no matches is still a delivered service. If you think something went wrong, email us and we'll put it right.</p>
   -->
   <h3>Cost</h3>
-  <p>The instant scan is free, and so is asking to speak to an investigator. We do not take payment on this website. If you want further work, such as a written report or a full investigation, the investigator agrees the scope and any fee with you directly before any work starts.</p>
+  <p>Sending a Profile Check request is free. We do not take payment on this website. If you want further work, such as a written report or a full investigation, the investigator agrees the scope and any fee with you directly before any work starts.</p>
 
   <h3>Liability</h3>
   <p>To the extent the law allows, our total liability for any Profile Check is limited to the amount, if any, you paid for it. You are responsible for any action you take based on a report.</p>
@@ -113,28 +112,26 @@ a { color: var(--green); }
 
   <h3>What we collect</h3>
   <ul>
-    <li><strong>About you:</strong> your email address, a hashed version of your IP address (used only for abuse prevention) and, if you ask to speak to an investigator, your name, optional phone number, preferred contact method (email or text message) and any message you send.</li>
-    <li><strong>About the person you search for:</strong> the first name, age, location, usernames and optional photo you enter, plus the public results our scan finds.</li>
+    <li><strong>About you:</strong> your name, email address, optional phone number, preferred contact method (email or text message), any message you send, and a hashed version of your IP address (used only for abuse prevention).</li>
+    <li><strong>About the person you want checked:</strong> the first name, age and location you enter, plus any public web results we find.</li>
     <li><strong>Your consent:</strong> a record that you confirmed you are 18+ and agreed to these terms.</li>
   </ul>
 
   <h3>How we use it</h3>
-  <p>Only to run your Profile Check, contact you when you ask us to, deliver any report, prevent abuse and answer your questions. We never sell your data and we never contact the person you search for.</p>
-  <p>When you run a scan, its details are shared with our investigator team by email: your case ID and email address, the first name, age and location of the person you searched for, the usernames you entered, whether you uploaded a photo (the photo itself is not sent) and the counts from the scan. If you later ask to be contacted, your contact details are sent to the team the same way.</p>
+  <p>Only to handle your Profile Check request, contact you, deliver any report, prevent abuse and answer your questions. We never sell your data and we never contact the person you want checked.</p>
+  <p>When you send a request, its details are shared with our investigator team by email: your reference number, your name, email, phone number, preferred contact method and message, the first name, age and location of the person you want checked, and how many public web results were found (if a web search was run).</p>
 
   <h3>Where it is stored</h3>
-  <p>Case data is stored in a private database, and photos in a private storage bucket that is not publicly accessible. Before a photo is uploaded, your browser re-encodes it, which strips embedded metadata such as GPS location. If an investigator writes you a report, it is only available through a private link sent to your email.</p>
+  <p>Requests are stored in a private database that is not publicly accessible. If an investigator writes you a report, it is only available through a private link sent to your email.</p>
 
   <h3>How long we keep it</h3>
   <ul>
-    <li><strong>Photos</strong> are deleted automatically 30 days after your case is closed or your report is completed.</li>
-    <li><strong>Instant scans where you did not ask to be contacted</strong>, including any photo, are deleted automatically after 30 days.</li>
-    <li><strong>Cases where you asked to be contacted</strong> are kept so the investigator can follow up. Email us at any time to have yours deleted.</li>
+    <li><strong>Requests</strong> are kept so the investigator can follow up. Email us at any time to have yours deleted.</li>
     <li>Rate limit records (hashed IPs) are deleted after 2 days.</li>
   </ul>
 
   <h3>Service providers</h3>
-  <p>We use trusted providers to run Profile Check: Supabase (database and storage), Vercel (hosting), Formspree (forwarding scan details and contact requests to our investigator team's inbox), Resend (email), TinEye (reverse image search) and Brave Search (web search). The VERA chat assistant on our website is powered by OpenAI. Each provider only receives the data it needs to do its job.</p>
+  <p>We use trusted providers to run Profile Check: Supabase (database), Vercel (hosting), Formspree (forwarding requests to our investigator team's inbox), Resend (email) and Brave Search (public web search). The VERA chat assistant on our website is powered by OpenAI. Each provider only receives the data it needs to do its job.</p>
 
   <h3>Your rights</h3>
   <p>You can ask us for a copy of your data, ask us to correct it or delete it. If you believe you are the subject of a Profile Check and want your information removed from our records, contact us and we will review and action your request.</p>

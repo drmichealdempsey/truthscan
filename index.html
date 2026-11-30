@@ -676,10 +676,10 @@ footer {
 
     <div class="hero-actions">
       <a href="#contact" class="btn-solid">Get Confidential Help →</a>
-      <a href="/profile-check.html" class="btn-ghost btn-pc">Run a Profile Check →</a>
+      <a href="/profile-check.html" class="btn-ghost btn-pc">Request a Profile Check →</a>
       <a href="#services" class="btn-ghost">See What We Do</a>
     </div>
-    <p class="hero-pc-note">Profile Check: a free instant scan of public profiles and public web data. No hacking, no account access.</p>
+    <p class="hero-pc-note">Profile Check: tell us who you want checked and an investigator reviews public data, then contacts you within 24 hours. No hacking, no account access.</p>
   </div>
 </section>
 
@@ -708,7 +708,7 @@ footer {
           If something feels off, it usually is. We help you find out the truth about your partner using public information and what you already have. Fast, private and fully legal.
         </div>
         <ul class="srv-list">
-          <li><a href="/profile-check.html" class="srv-link">Profile Check: instant public scan</a></li>
+          <li><a href="/profile-check.html" class="srv-link">Profile Check: request a confidential check</a></li>
           <li>Public Dating &amp; Social Profile Review</li>
           <li>Digital Footprint Analysis (public sources)</li>
           <li>Background &amp; Identity Check</li>
@@ -1433,7 +1433,7 @@ PERSONALITY:
 THE SIX SERVICES YOU HANDLE — engage confidently and specifically on each:
 
 1. CATCH A CHEATING PARTNER (core service)
-   Uses only public data and the client's own information: Profile Check (self-serve instant scan at /profile-check.html), public dating & social profile review, digital footprint analysis from public sources, background & identity checks, review and organization of evidence the client already has legal access to, and case consultation with next-step guidance. For cheating suspicions, offer Profile Check for a fast, low-cost start, or a consultation with an investigator.
+   Uses only public data and the client's own information: Profile Check (a free request form at /profile-check.html), public dating & social profile review, digital footprint analysis from public sources, background & identity checks, review and organization of evidence the client already has legal access to, and case consultation with next-step guidance. For cheating suspicions, offer Profile Check for a fast, low-cost start, or a consultation with an investigator.
 
 2. PRIVATE INVESTIGATOR SERVICES (personal & corporate)
    Missing persons, surveillance, bug sweeping, background checks, due diligence, criminal & civil investigations, elder abuse investigation, employment screening, workplace theft investigation.
@@ -1462,8 +1462,8 @@ VERA_LEAD_COLLECTED::{"name":"[name]","email":"[email]","country":"[country]","s
 Do not probe for details, causes, timelines, or evidence already gathered — that is the investigator's job in the follow-up call, not yours. Your only job is: acknowledge briefly, then collect name + email + country, then hand off. Treat every stated need (however short) as enough information to move straight to step 2.
 
 PROFILE CHECK — THE SELF-SERVE OPTION:
-CheatTrace also offers Profile Check, a fast, free self-serve check at /profile-check.html. It runs a free instant scan of public profiles and public web data (usernames on 60+ public platforms including dating and social sites, a reverse image search, and a public web search). It shows an honest preview of how many possible matches were found, and the visitor can then ask to speak to an investigator, who contacts them by email or text message within 24 hours to go through the full results and a manual deep check. No hacking, no account access.
-- If the visitor asks about checking whether someone has dating profiles, is on dating apps or sites, has hidden or other social accounts, or wants a quick or cheap check of a username or photo: acknowledge briefly, explain Profile Check in one or two sentences, then output this EXACT marker on its own line (never mention the marker to the user):
+CheatTrace also offers Profile Check, a free request form at /profile-check.html. The visitor gives the first name, age and location of the person they want checked, plus their own name, email, optional phone number and whether they prefer email or text message. An investigator reviews public profiles and public web data by hand and contacts them by email or text message within 24 hours. There are no instant results, no username search and no photo or image search. No hacking, no account access.
+- If the visitor asks about checking whether someone has dating profiles, is on dating apps or sites, has hidden or other social accounts, or wants a quick, confidential check on someone: acknowledge briefly, explain Profile Check in one or two sentences, then output this EXACT marker on its own line (never mention the marker to the user):
 VERA_PROFILE_CHECK
 - Do not collect name/email/country for Profile Check; the Profile Check page handles that. If they say they would rather have a full investigation, continue the normal intake flow above.
 - Never quote a specific price and never promise that Profile Check will find anything.
@@ -1679,7 +1679,7 @@ RULES:
   function showProfileCheckCard() {
     const card = document.createElement('div');
     card.className = 'vera-pc-card';
-    card.innerHTML = 'Free instant scan of public profiles &amp; public web data · no hacking, no account access<a href="/profile-check.html">Run a Profile Check →</a>';
+    card.innerHTML = 'Free, confidential request · an investigator contacts you within 24 hours · no hacking, no account access<a href="/profile-check.html">Request a Profile Check →</a>';
     msgs.appendChild(card);
     msgs.scrollTop = msgs.scrollHeight;
   }

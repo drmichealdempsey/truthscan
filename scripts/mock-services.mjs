@@ -13,7 +13,6 @@ export const MOCK_ENV = {
   STRIPE_SECRET_KEY: 'sk_test_mock',
   STRIPE_WEBHOOK_SECRET: 'whsec_test_secret',
   PAYSTACK_SECRET_KEY: 'sk_test_paystack_mock',
-  TINEYE_API_KEY: 'tineye-test',
   BRAVE_SEARCH_API_KEY: 'brave-test',
   RESEND_API_KEY: 're_test',
   ADMIN_PASSWORD: 'correct horse battery staple',
@@ -21,16 +20,13 @@ export const MOCK_ENV = {
   SITE_URL: 'http://localhost:3000'
 };
 
-/* the fake username that "exists" on a few platforms when probes are faked */
-export const FAKE_USERNAME = 'janedoe_88';
-
-/* options.live → send platform probes to the real internet */
-export function installMocks({ live = false } = {}) {
+export function installMocks() {
   const state = {
     db: { profile_check_cases: [], profile_check_rate_limits: [] },
     bucket: new Map(),
     emails: [],
-    formspree: [],        /* lead notifications posted to Formspree */
+    formspree: [],        /* request notifications posted to Formspree */
+    braveCalls: [],       /* web search queries sent to Brave */
     formspreeFail: false, /* set true to simulate a Formspree outage */
     missingColumns: new Set(), /* columns the fake database rejects, like a schema that wasn't migrated */
     failInserts: false,        /* set true to make every case insert fail (500) */
@@ -39,7 +35,6 @@ export function installMocks({ live = false } = {}) {
     sessions: new Map()   /* fake hosted-checkout sessions, by id */
   };
   let rlSeq = 1;
-  const realFetch = globalThis.fetch;
 
   globalThis.fetch = async (input, init = {}) => {
     const url = new URL(typeof input === 'string' ? input : input.url);
@@ -77,25 +72,8 @@ export function installMocks({ live = false } = {}) {
       return reply({ id: 'email_' + state.emails.length });
     }
 
-    if (url.host === 'api.tineye.com') {
-      assert.equal(init.headers['x-api-key'], MOCK_ENV.TINEYE_API_KEY);
-      assert.ok(init.body instanceof FormData && init.body.get('image_upload'));
-      return reply({
-        code: 200,
-        stats: { total_results: 1 },
-        results: { matches: [{ domain: 'example-dating.test', score: 41, image_url: 'https://example-dating.test/img/1.jpg',
-          backlinks: [{ url: 'https://example-dating.test/img/1.jpg', backlink: 'https://example-dating.test/u/janedoe', crawl_date: '2026-10-01' }] }] }
-      });
-    }
-
     if (url.host === 'api.search.brave.com') {
-      const q = url.searchParams.get('q');
-      if (q.startsWith('"')) {
-        return reply({ web: { results: [
-          { title: `${FAKE_USERNAME} (@${FAKE_USERNAME}) • profile`, url: `https://forum.test/u/${FAKE_USERNAME}`, description: `Posts by <strong>${FAKE_USERNAME}</strong>` },
-          { title: 'Unrelated page', url: 'https://unrelated.test/x', description: 'nothing to see' }
-        ] } });
-      }
+      state.braveCalls.push(url.searchParams.get('q'));
       return reply({ web: { results: [
         { title: 'Jane, 29 — Austin runner club', url: 'https://club.test/members/jane', description: 'Jane from Austin joined in 2025' },
         { title: 'Jane Austen novels', url: 'https://books.test/austen', description: 'Classic literature' },
@@ -103,13 +81,8 @@ export function installMocks({ live = false } = {}) {
       ] } });
     }
 
-    /* platform probes */
-    if (live) return realFetch(input, init);
-    const u = decodeURIComponent(url.href).toLowerCase();
-    if (u.includes(FAKE_USERNAME) && ['github.com', 'chess.com', 'tinder.com'].some(h => url.host.endsWith(h))) {
-      return new Response(`<title>Jane (@${FAKE_USERNAME}) | Tinder</title>`, { status: 200 });
-    }
-    return new Response('Not found', { status: 404 });
+    /* nothing else should be called while mocked */
+    throw new Error(`unexpected network call in mock mode: ${url.host}`);
   };
 
   /* minimal PostgREST + Storage emulation */

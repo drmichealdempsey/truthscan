@@ -20,13 +20,10 @@ export const GET = handle(async (req) => {
     completed_at: row.completed_at,
     subject: {
       first_name: s.first_name, age: s.age, city: s.city, region: s.region,
-      country: s.country, usernames: s.usernames || []
+      country: s.country
     },
     report_text: row.report_text || '',
     stats: {
-      platforms_checked: row.preview?.usernames?.platforms_checked ?? 0,
-      platforms_unverifiable: row.preview?.usernames?.platforms_unverifiable ?? 0,
-      image_search: row.scan?.image?.status || 'skipped',
       web_search: row.scan?.web?.status || 'skipped'
     },
     findings: clientFindings(row.scan, row.review?.decisions)

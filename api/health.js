@@ -8,14 +8,16 @@
 
 import { json, fail, handle, readJson } from './_lib/http.js';
 import { adminDenied } from './_lib/adminauth.js';
-import { dbSelect, dbInsert, dbUpdate, dbDelete, dbCount, storageBucket, supabaseHost, enc } from './_lib/supabase.js';
+import { dbSelect, dbInsert, dbDelete, dbCount, supabaseHost, enc } from './_lib/supabase.js';
 import { randomToken } from './_lib/crypto.js';
 import { validCaseId } from './_lib/cases.js';
 import { post } from './_lib/notify.js';
 import { SETTINGS, siteUrl } from './_config/settings.js';
 
-const REQUIRED = ['SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY', 'ADMIN_PASSWORD', 'FORMSPREE_SCAN_FORM_ID'];
-const NEW_COLUMNS = ['lead', 'lead_at', 'contacted_at', 'closed_at', 'scan_notified'];
+/* required for Profile Check requests to work; BRAVE_SEARCH_API_KEY is optional (web search) */
+const REQUIRED = ['SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY', 'ADMIN_PASSWORD'];
+const OPTIONAL = ['BRAVE_SEARCH_API_KEY', 'RESEND_API_KEY', 'FORMSPREE_FORM_ID'];
+const NEW_COLUMNS = ['lead', 'lead_at', 'contacted_at', 'closed_at'];
 
 export const POST = handle(async (req) => {
   if (!process.env.ADMIN_PASSWORD) return fail('ADMIN_PASSWORD is not set on this deployment, so the health check is disabled.', 503);
@@ -24,6 +26,7 @@ export const POST = handle(async (req) => {
 
   const body = (await readJson(req)) || {};
   const env = Object.fromEntries(REQUIRED.map(n => [n, Boolean(process.env[n])]));
+  const optional_env = Object.fromEntries(OPTIONAL.map(n => [n, Boolean(process.env[n])]));
 
   const supabase = (env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY)
     ? await supabaseChecks(body.case_id)
@@ -38,6 +41,7 @@ export const POST = handle(async (req) => {
     checked_at: new Date().toISOString(),
     deployment: { vercel_env: process.env.VERCEL_ENV || 'local', site_url: siteUrl() },
     env,
+    optional_env,
     supabase,
     formspree
   });
@@ -90,39 +94,32 @@ async function supabaseChecks(caseId) {
     }
   }
   out.columns = out.read_cases.ok
-    ? { ok: missing.length === 0, missing, scan_notified_exists: !missing.includes('scan_notified'),
+    ? { ok: missing.length === 0, missing,
         ...(missing.length ? { fix: 'Run supabase/profile-check.sql in the Supabase SQL Editor' } : {}) }
     : { ok: false, error: 'could not read the table' };
 
-  /* write test: insert a throwaway row, update it, delete it */
+  /* write test: insert a throwaway lead row exactly like a real request, then delete it */
   const id = 'HC-' + randomToken(9).replace(/[^A-Za-z0-9]/g, 'x');
   const insert = await step(async () => {
     const { conflict } = await dbInsert('profile_check_cases', {
-      id, status: 'scanned_unpaid', client_email: 'health-check@cheattrace.invalid',
+      id, status: 'lead', client_email: 'health-check@cheattrace.invalid',
       client_token_hash: 'health-check', subject: { health_check: true }, scan: {}, preview: {},
-      consent: { health_check: true }
+      consent: { health_check: true },
+      ...(out.columns.ok ? { lead: { health_check: true }, lead_at: new Date().toISOString() } : {})
     });
     if (conflict) throw new Error('test id already exists');
   });
-  const update = insert.ok && out.columns.scan_notified_exists
-    ? await step(async () => { await dbUpdate('profile_check_cases', `id=eq.${enc(id)}`, { scan_notified: true }); })
-    : { ok: false, error: insert.ok ? 'scan_notified column missing' : 'insert failed' };
   const del = insert.ok
     ? await step(async () => { await dbDelete('profile_check_cases', `id=eq.${enc(id)}`); })
     : { ok: false, error: 'nothing to delete' };
-  out.write_test = { insert, update_scan_notified: update, delete: del,
+  out.write_test = { insert, delete: del,
     ...(insert.ok && !del.ok ? { leftover_row: id } : {}) };
-
-  out.photo_bucket = await step(async () => {
-    const b = await storageBucket(SETTINGS.photoBucket);
-    return { private: b.public === false };
-  });
 
   if (caseId) {
     out.case_lookup = !validCaseId(caseId)
       ? { case_id: caseId, ok: false, error: 'not a valid case ID (format PC-XXXXXXXX)' }
       : await step(async () => {
-          const cols = out.columns.scan_notified_exists ? 'id,status,created_at,scan_notified' : 'id,status,created_at';
+          const cols = out.columns.ok ? 'id,status,created_at,lead_at' : 'id,status,created_at';
           const rows = await dbSelect('profile_check_cases', `id=eq.${enc(caseId)}&select=${cols}`);
           return rows[0] ? { case_id: caseId, found: true, ...rows[0] } : { case_id: caseId, found: false };
         });
@@ -131,20 +128,20 @@ async function supabaseChecks(caseId) {
 }
 
 async function formspreeCheck() {
-  const fromEnv = Boolean(process.env.FORMSPREE_SCAN_FORM_ID);
-  const formId = process.env.FORMSPREE_SCAN_FORM_ID || SETTINGS.formspreeFormId;
+  const fromEnv = Boolean(process.env.FORMSPREE_FORM_ID);
+  const formId = process.env.FORMSPREE_FORM_ID || SETTINGS.formspreeFormId;
   const r = await post({
     formId,
     body: {
       _subject: 'CheatTrace health check: test submission, please ignore',
       source: 'Health check',
-      message: 'Test submission from /api/health to confirm scan emails can be delivered.',
+      message: 'Test submission from /api/health to confirm Profile Check request emails can be delivered.',
       checked_at: new Date().toISOString()
     }
   });
   return {
     form_id: formId,
-    form_id_source: fromEnv ? 'FORMSPREE_SCAN_FORM_ID' : `default (${SETTINGS.formspreeFormId}); FORMSPREE_SCAN_FORM_ID is not set`,
+    form_id_source: fromEnv ? 'FORMSPREE_FORM_ID' : `default (${SETTINGS.formspreeFormId})`,
     endpoint: `https://formspree.io/f/${formId}`,
     ok: r.ok,
     http_status: r.status,
