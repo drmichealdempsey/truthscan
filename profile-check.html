@@ -1020,6 +1020,8 @@ footer { background: var(--bg); border-top: 1px solid var(--border); padding: 2.
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'The scan could not be completed. Please try again.');
+      /* only show a case ID the server confirmed it saved */
+      if (!data.case_id || !data.token || !data.preview) throw new Error('We could not save this scan, please try again or email admin@cheattrace.com');
       state.caseId = data.case_id;
       state.token = data.token;
       state.pricing = data.pricing || state.pricing;

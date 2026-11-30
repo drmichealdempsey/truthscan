@@ -9,9 +9,16 @@ import { isLimited, recordHit } from './_lib/ratelimit.js';
 import { checkUsernames, reverseImageSearch, webSearch } from './_lib/scan.js';
 import { SETTINGS, publicPricing } from './_config/settings.js';
 
+const SAVE_FAILED = 'We could not save this scan, please try again or email admin@cheattrace.com';
+
 export const POST = handle(async (req) => {
   if (!originAllowed(req)) return fail('Forbidden', 403);
-  requireEnv('SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY');
+  /* never run a scan that can't be saved: the visitor would get a case ID that doesn't exist */
+  const missing = ['SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY'].filter(n => !process.env[n]);
+  if (missing.length) {
+    console.error('[scan] not saved: missing environment variables:', missing.join(', '));
+    return fail(SAVE_FAILED, 503);
+  }
 
   const body = await readJson(req);
   if (!body) return fail('Invalid request.');
@@ -19,10 +26,15 @@ export const POST = handle(async (req) => {
 
   /* rate limit: max N scans per IP per hour */
   const ip = clientIp(req);
-  if (await isLimited('scan', ip, SETTINGS.scansPerHourPerIp)) {
-    return fail('Too many scans from your network. Please try again in an hour.', 429);
+  let limited;
+  try {
+    limited = await isLimited('scan', ip, SETTINGS.scansPerHourPerIp);
+    if (!limited) await recordHit('scan', ip);
+  } catch (err) {
+    console.error('[scan] database unavailable before scanning:', err.supabase ? JSON.stringify(err.supabase) : (err.stack || err.message));
+    return fail(SAVE_FAILED, 502);
   }
-  await recordHit('scan', ip);
+  if (limited) return fail('Too many scans from your network. Please try again in an hour.', 429);
 
   /* run the three checks in parallel */
   const [usernames, image, web] = await Promise.all([
@@ -34,27 +46,34 @@ export const POST = handle(async (req) => {
   const preview = buildPreview(usernames, image, web);
   const token = randomToken();
 
-  /* save the case (retry once on the astronomically unlikely ID collision) */
+  /* save the case (retry once on the astronomically unlikely ID collision).
+     Any failure here is logged with Supabase's real error and the visitor is told
+     the scan was NOT saved; a case ID is only returned once the row exists. */
   let caseId, photoPath = null;
-  for (let attempt = 0; attempt < 2; attempt++) {
-    caseId = newCaseId();
-    if (input.photo) {
-      photoPath = `${caseId}/subject${input.photo.ext}`;
-      await storageUpload(SETTINGS.photoBucket, photoPath, input.photo.bytes, input.photo.mime);
+  try {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      caseId = newCaseId();
+      if (input.photo) {
+        photoPath = `${caseId}/subject${input.photo.ext}`;
+        await storageUpload(SETTINGS.photoBucket, photoPath, input.photo.bytes, input.photo.mime);
+      }
+      const { conflict } = await dbInsert('profile_check_cases', {
+        id: caseId,
+        status: 'scanned_unpaid',
+        client_email: input.email,
+        client_token_hash: await sha256Hex(token),
+        subject: input.subject,
+        photo_path: photoPath,
+        scan: { usernames, image, web, scanned_at: new Date().toISOString() },
+        preview,
+        consent: { ...input.consent, at: new Date().toISOString() }
+      });
+      if (!conflict) break;
+      if (attempt === 1) throw new Error('case ID collided twice');
     }
-    const { conflict } = await dbInsert('profile_check_cases', {
-      id: caseId,
-      status: 'scanned_unpaid',
-      client_email: input.email,
-      client_token_hash: await sha256Hex(token),
-      subject: input.subject,
-      photo_path: photoPath,
-      scan: { usernames, image, web, scanned_at: new Date().toISOString() },
-      preview,
-      consent: { ...input.consent, at: new Date().toISOString() }
-    });
-    if (!conflict) break;
-    if (attempt === 1) throw new HttpError('Could not save your case. Please try again.', 500);
+  } catch (err) {
+    console.error('[scan] NOT SAVED:', err.supabase ? JSON.stringify(err.supabase) : (err.stack || err.message));
+    throw new HttpError(SAVE_FAILED, 502);
   }
 
   /* tell the investigator team (Formspree). Never allowed to break the scan:

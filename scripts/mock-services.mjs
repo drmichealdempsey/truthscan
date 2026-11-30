@@ -8,7 +8,8 @@ import crypto from 'node:crypto';
 
 export const MOCK_ENV = {
   SUPABASE_URL: 'https://mock-project.supabase.test',
-  SUPABASE_SERVICE_ROLE_KEY: 'service-role-test-key-0123456789',
+  /* shaped like a real service_role JWT (fake signature) so key-type checks work */
+  SUPABASE_SERVICE_ROLE_KEY: 'eyJhbGciOiJIUzI1NiJ9.' + Buffer.from('{"role":"service_role","ref":"mock"}').toString('base64url') + '.mock-signature',
   STRIPE_SECRET_KEY: 'sk_test_mock',
   STRIPE_WEBHOOK_SECRET: 'whsec_test_secret',
   PAYSTACK_SECRET_KEY: 'sk_test_paystack_mock',
@@ -32,6 +33,7 @@ export function installMocks({ live = false } = {}) {
     formspree: [],        /* lead notifications posted to Formspree */
     formspreeFail: false, /* set true to simulate a Formspree outage */
     missingColumns: new Set(), /* columns the fake database rejects, like a schema that wasn't migrated */
+    failInserts: false,        /* set true to make every case insert fail (500) */
     stripeCalls: [],
     paystackCalls: [],
     sessions: new Map()   /* fake hosted-checkout sessions, by id */
@@ -116,6 +118,7 @@ export function installMocks({ live = false } = {}) {
     const parts = url.pathname.split('/').filter(Boolean);
 
     if (parts[0] === 'storage') {
+      if (parts[2] === 'bucket' && method === 'GET') return reply({ id: parts[3], name: parts[3], public: false });
       if (parts[2] === 'object' && parts[3] === 'sign') return reply({ signedURL: `/object/sign/${parts.slice(4).join('/')}?token=x` });
       if (parts[2] === 'object' && method === 'POST') { state.bucket.set(parts.slice(3).join('/'), init.body); return reply({ Key: parts.join('/') }); }
       if (parts[2] === 'object' && method === 'DELETE') {
@@ -150,6 +153,10 @@ export function installMocks({ live = false } = {}) {
       return Object.fromEntries(sel.split(',').map(f => [f, row[f] ?? null]));
     };
 
+    const sel = (url.searchParams.get('select') || '').split(',');
+    const missingSel = sel.find(c => state.missingColumns.has(c));
+    if (missingSel) return reply({ code: '42703', message: `column profile_check_cases.${missingSel} does not exist` }, 400);
+
     if (method === 'GET') {
       const rows = table.filter(match);
       const order = url.searchParams.get('order');
@@ -157,9 +164,12 @@ export function installMocks({ live = false } = {}) {
         const [f, dir] = order.split('.');
         rows.sort((a, b) => (a[f] > b[f] ? 1 : -1) * (dir === 'desc' ? -1 : 1));
       }
-      return reply(rows.slice(0, Number(url.searchParams.get('limit') || 1000)).map(pick));
+      const res = reply(rows.slice(0, Number(url.searchParams.get('limit') || 1000)).map(pick));
+      if (/count=exact/.test(init.headers?.Prefer || '')) res.headers.set('Content-Range', `0-0/${rows.length}`);
+      return res;
     }
     if (method === 'POST') {
+      if (state.failInserts && name === 'profile_check_cases') return reply({ code: 'XX000', message: 'mock insert failure' }, 500);
       const row = JSON.parse(init.body);
       if (row.id && table.some(r => r.id === row.id)) return reply({ code: '23505' }, 409);
       table.push({

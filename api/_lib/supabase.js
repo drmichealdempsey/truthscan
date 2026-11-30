@@ -12,11 +12,21 @@ function headers(extra = {}) {
   return { apikey: key, Authorization: `Bearer ${key}`, ...extra };
 }
 
+/* the error keeps Supabase's own status / code / message (never the key) so callers
+   and the health check can say exactly what went wrong */
 async function check(res, what) {
   if (res.ok) return res;
   const text = await res.text().catch(() => '');
-  console.error(`Supabase ${what} failed:`, res.status, text);
-  throw new HttpError('Storage error. Please try again.', 502);
+  console.error(`Supabase ${what} failed:`, res.status, text.slice(0, 1000));
+  let body = {};
+  try { body = JSON.parse(text); } catch {}
+  const err = new HttpError('Storage error. Please try again.', 502);
+  err.supabase = { what, status: res.status, code: body.code || null, message: String(body.message || body.error || text).slice(0, 300) };
+  throw err;
+}
+
+export function supabaseHost() {
+  try { return new URL(base()).host; } catch { return null; }
 }
 
 /* query is a PostgREST query string, e.g. "id=eq.PC-123&select=*" */
@@ -86,6 +96,23 @@ export async function storageSignedUrl(bucket, path, expiresIn = 3600) {
   const data = await res.json();
   const signed = data.signedURL || data.signedUrl;
   return signed ? `${base()}/storage/v1${signed}` : null;
+}
+
+/* row count without fetching rows (PostgREST Content-Range header) */
+export async function dbCount(table, query = '') {
+  const res = await fetch(`${base()}/rest/v1/${table}?select=id${query ? '&' + query : ''}&limit=1`, {
+    headers: headers({ Prefer: 'count=exact' })
+  });
+  await check(res, `count ${table}`);
+  const range = res.headers.get('content-range') || '';
+  const total = Number(range.split('/')[1]);
+  return Number.isFinite(total) ? total : null;
+}
+
+export async function storageBucket(bucket) {
+  const res = await fetch(`${base()}/storage/v1/bucket/${bucket}`, { headers: headers() });
+  await check(res, 'storage bucket');
+  return res.json();
 }
 
 export const enc = encodeURIComponent;

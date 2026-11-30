@@ -94,6 +94,19 @@ tr.click:hover td { background: var(--surface); }
 .pill.contacted { border-color: var(--green); color: var(--green); }
 .pill.closed { color: var(--muted); }
 .lead-msg { white-space: pre-wrap; }
+.health-form { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.health-form input[type=text] { background: var(--bg); border: 1px solid var(--border); color: var(--text); padding: 9px 10px; font-family: var(--mono); font-size: 13px; width: 190px; max-width: 100%; }
+.health-form label { font-family: var(--mono); font-size: 12px; color: var(--muted); display: flex; gap: 6px; align-items: center; }
+.hc-row { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 4px 8px; padding: 7px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+.hc-row:last-child { border-bottom: 0; }
+.hc-row .i { font-family: var(--mono); font-weight: 700; }
+.hc-row .i.ok { color: var(--green); }
+.hc-row .i.bad { color: var(--red); }
+.hc-row .i.info { color: var(--muted); }
+.hc-row .d { color: var(--muted); font-family: var(--mono); font-size: 12px; word-break: break-word; }
+.hc-h { font-family: var(--mono); font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin: 14px 0 2px; }
+.hc-h:first-child { margin-top: 0; }
+.list-warn { border: 1px solid var(--red); color: var(--red); padding: 10px 12px; font-size: 13px; margin-bottom: 1rem; }
 .st-found { color: var(--green); }
 .st-manual { color: var(--amber); }
 .st-unverifiable { color: var(--muted); }
@@ -156,6 +169,18 @@ textarea#report-text { width: 100%; min-height: 260px; resize: vertical; line-he
   <main>
     <!-- LIST -->
     <section id="list-view">
+      <div class="card">
+        <div class="card-h"><span>System health</span><span id="hc-when"></span></div>
+        <div class="card-b">
+          <div class="health-form">
+            <button class="btn" id="hc-run">Run health check</button>
+            <input type="text" id="hc-case" placeholder="Case ID (optional)" maxlength="11" autocomplete="off" spellcheck="false" aria-label="Case ID to look up">
+            <label><input type="checkbox" id="hc-fs" checked> Formspree test (sends 1 test email)</label>
+          </div>
+          <div id="hc-out" class="hidden" style="margin-top:12px"></div>
+        </div>
+      </div>
+      <div class="list-warn hidden" id="list-warn"></div>
       <div class="tabs">
         <button class="tab active" data-filter="lead">Leads · to contact</button>
         <button class="tab" data-filter="contacted">Contacted</button>
@@ -251,7 +276,7 @@ textarea#report-text { width: 100%; min-height: 260px; resize: vertical; line-he
   try { password = sessionStorage.getItem('ct_admin_pw') || ''; } catch {}
 
   async function api(action, data = {}) {
-    const res = await fetch('/api/admin', {
+    const res = await fetch(action === '__health' ? '/api/health' : '/api/admin', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-admin-password': password },
       body: JSON.stringify({ action, ...data })
@@ -327,7 +352,9 @@ textarea#report-text { width: 100%; min-height: 260px; resize: vertical; line-he
     rows.textContent = '';
     $('list-note').textContent = 'Loading…';
     try {
-      const { cases } = await api('list', { filter });
+      const { cases, warning } = await api('list', { filter });
+      $('list-warn').textContent = warning || '';
+      $('list-warn').classList.toggle('hidden', !warning);
       $('list-note').textContent = cases.length ? `${cases.length} case${cases.length === 1 ? '' : 's'}` : 'No cases here yet.';
       cases.forEach(c => {
         const s = c.subject || {};
@@ -486,6 +513,75 @@ textarea#report-text { width: 100%; min-height: 260px; resize: vertical; line-he
     $('publish-btn').disabled = c.status === 'scanned_unpaid';
     $('publish-btn').title = c.status === 'scanned_unpaid' ? 'This person has not asked to be contacted' : '';
     $('cv-raw').textContent = JSON.stringify(c.scan, null, 2);
+  }
+
+  /* ── health check ── */
+  $('hc-run').addEventListener('click', async () => {
+    const btn = $('hc-run');
+    const out = $('hc-out');
+    btn.disabled = true;
+    btn.textContent = 'Checking…';
+    out.classList.remove('hidden');
+    out.textContent = '';
+    try {
+      const caseId = $('hc-case').value.trim().toUpperCase();
+      const r = await api('__health', { case_id: caseId || undefined, formspree: $('hc-fs').checked });
+      renderHealth(r);
+    } catch (err) {
+      out.append(el('div', { class: 'note bad', text: 'Health check failed: ' + err.message }));
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Run health check';
+    }
+  });
+
+  function renderHealth(h) {
+    const out = $('hc-out');
+    out.textContent = '';
+    $('hc-when').textContent = (h.ok ? 'ALL OK · ' : 'PROBLEMS FOUND · ') + fmt(h.checked_at);
+    $('hc-when').style.color = h.ok ? 'var(--green)' : 'var(--red)';
+    const head = t => out.append(el('div', { class: 'hc-h', text: t }));
+    const line = (state, label, detail) => out.append(el('div', { class: 'hc-row' },
+      el('span', { class: 'i ' + (state === true ? 'ok' : state === false ? 'bad' : 'info'), text: state === true ? '✓' : state === false ? '✗' : '·' }),
+      el('span', {}, label, detail ? el('div', { class: 'd', text: detail }) : null)));
+    const err = r => r && !r.ok ? [r.status && `HTTP ${r.status}`, r.error].filter(Boolean).join(' · ') : '';
+
+    head('Deployment');
+    line(null, `Environment: ${h.deployment.vercel_env}`, `Site URL used in links: ${h.deployment.site_url}`);
+
+    head('Environment variables (set / not set)');
+    for (const [k, v] of Object.entries(h.env)) {
+      line(v, k, v ? '' : (k === 'FORMSPREE_SCAN_FORM_ID' ? 'not set: scan emails go to the default form' : 'NOT SET'));
+    }
+
+    head('Supabase');
+    const s = h.supabase;
+    if (s.skipped) line(false, 'Not tested', s.skipped);
+    else {
+      line(null, `Project: ${s.host}`, 'Compare with Supabase > Project Settings > API > Project URL');
+      line(s.key_ok, `Key type: ${s.key_type}`, s.key_note || (s.key_ok ? '' : 'Expected service_role / secret key'));
+      line(s.read_cases.ok, 'Read cases table', err(s.read_cases));
+      line(s.read_rate_limits.ok, 'Read rate-limit table', err(s.read_rate_limits));
+      if (s.cases_total != null) line(null, `Cases in this database: ${s.cases_total}`);
+      line(s.columns.ok, s.columns.ok ? 'All columns present (incl. scan_notified)' : 'Missing columns: ' + (s.columns.missing || []).join(', '), s.columns.fix || s.columns.error || '');
+      line(s.write_test.insert.ok, 'Write test: insert', err(s.write_test.insert));
+      line(s.write_test.update_scan_notified.ok, 'Write test: update scan_notified', err(s.write_test.update_scan_notified));
+      line(s.write_test.delete.ok, 'Write test: delete test row', err(s.write_test.delete) + (s.write_test.leftover_row ? ` · delete row ${s.write_test.leftover_row} by hand` : ''));
+      line(s.photo_bucket.ok && s.photo_bucket.private, 'Photo bucket exists and is private', err(s.photo_bucket) || (s.photo_bucket.ok && !s.photo_bucket.private ? 'bucket is PUBLIC' : ''));
+      if (s.case_lookup) {
+        const c = s.case_lookup;
+        line(c.ok ? c.found : false, `Case ${c.case_id}: ${c.ok ? (c.found ? 'found' : 'NOT in this database') : 'lookup failed'}`,
+          c.found ? `status ${c.status} · created ${fmt(c.created_at)}${'scan_notified' in c ? ' · scan notified ' + (c.scan_notified === true ? 'yes' : c.scan_notified === false ? 'NO' : 'unknown') : ''}` : err(c));
+      }
+    }
+
+    head('Formspree (scan emails)');
+    const f = h.formspree;
+    if (f.skipped) line(null, 'Not tested', f.skipped);
+    else {
+      line(null, `Form: ${f.form_id}`, `${f.form_id_source} · ${f.endpoint}`);
+      line(f.ok, f.ok ? `Test submission accepted (HTTP ${f.http_status}). Check the inbox for "CheatTrace health check".` : `Test submission failed${f.http_status ? ' (HTTP ' + f.http_status + ')' : ''}`, f.error || '');
+    }
   }
 
   const LEAD_STATUSES = ['lead', 'contacted', 'closed'];

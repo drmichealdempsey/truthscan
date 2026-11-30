@@ -108,3 +108,15 @@ Notes:
 - The link is the only protection, so treat it like a password. `/client-portals/` is blocked in `robots.txt` and each page is marked `noindex`.
 - To retire a portal, delete its file and redeploy.
 - Don't put anything in a portal you wouldn't be comfortable defending as accurate.
+
+## 10. Health check (when something isn't saving or emailing)
+In `/admin.html`, sign in and click **Run health check** at the top. Optionally type a case ID (e.g. `PC-DFASPXNS`) to see whether that case is in the database. Untick "Formspree test" if you don't want a test email. Every check is shown as ✓ (working) or ✗ (problem, with the real error text):
+
+- **Deployment**: `production` or `preview`. Vercel can have different environment variables for each.
+- **Environment variables**: set / not set only. Values are never shown.
+- **Supabase**: the project host (compare with Supabase → Project Settings → API → Project URL), key type (`service_role` or `secret` is correct; `anon`/`publishable` is the wrong key), read access, missing columns (fix: run `supabase/profile-check.sql`), a write test (inserts, updates and deletes a throwaway `HC-…` row), the photo bucket, the number of cases in this database, and the case ID lookup.
+- **Formspree**: the form ID used for scan emails, the HTTP status and Formspree's own error message. A ✓ means Formspree accepted it; then check the inbox (and spam) for "CheatTrace health check".
+
+The same check is available as `POST /api/health` with the `x-admin-password` header (body: `{"case_id":"PC-…","formspree":true}`). It uses the same password lockout as the admin page.
+
+Failed scan saves now show the visitor "We could not save this scan, please try again or email admin@cheattrace.com" (never a case ID), and the real Supabase error is in Vercel → Project → Logs, searchable for `[scan] NOT SAVED`. Formspree failures log `Formspree … failed: HTTP <status>` with Formspree's response.

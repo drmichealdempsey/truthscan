@@ -2,10 +2,10 @@
    x-admin-password header, checked here on the server against ADMIN_PASSWORD.
    Actions: login | list | get | save | set_status | publish */
 
-import { json, fail, handle, originAllowed, clientIp, readJson, requireEnv, HttpError } from './_lib/http.js';
-import { safeEqual, randomToken, sha256Hex } from './_lib/crypto.js';
+import { json, fail, handle, originAllowed, readJson, requireEnv, HttpError } from './_lib/http.js';
+import { randomToken, sha256Hex } from './_lib/crypto.js';
 import { dbSelect, dbUpdate, storageSignedUrl, enc } from './_lib/supabase.js';
-import { isLimited, recordHit } from './_lib/ratelimit.js';
+import { adminDenied } from './_lib/adminauth.js';
 import { validCaseId } from './_lib/cases.js';
 import { reviewItems, DECISIONS } from './_lib/findings.js';
 import { sendEmail, reportEmail } from './_lib/email.js';
@@ -16,14 +16,8 @@ export const POST = handle(async (req) => {
   requireEnv('SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY', 'ADMIN_PASSWORD');
 
   /* password check with brute-force protection */
-  const ip = clientIp(req);
-  if (await isLimited('admin_fail', ip, SETTINGS.adminFailsPerHourPerIp)) {
-    return fail('Too many failed attempts. Try again in an hour.', 429);
-  }
-  if (!safeEqual(req.headers.get('x-admin-password') || '', process.env.ADMIN_PASSWORD)) {
-    await recordHit('admin_fail', ip);
-    return fail('Wrong password.', 401);
-  }
+  const denied = await adminDenied(req);
+  if (denied) return denied;
 
   const body = await readJson(req);
   if (!body) return fail('Invalid request.');
@@ -52,11 +46,27 @@ const FILTERS = {
   all:       [null, 'created_at.desc']
 };
 
+/* columns that exist in every version of the schema (before the lead-flow SQL) */
+const BASE_FIELDS = 'id,status,created_at,paid_at,completed_at,client_email,subject,preview,payment_provider,amount,currency';
+
 async function list({ filter = 'lead' }) {
   const [status, orderBy] = FILTERS[filter] || FILTERS.lead;
   const where = status ? `status=eq.${status}&` : '';
-  const rows = await dbSelect('profile_check_cases', `${where}select=${LIST_FIELDS}&order=${orderBy}&limit=200`);
-  return json({ cases: rows });
+  try {
+    const rows = await dbSelect('profile_check_cases', `${where}select=${LIST_FIELDS}&order=${orderBy}&limit=200`);
+    return json({ cases: rows });
+  } catch (err) {
+    /* an older database without the lead columns: still show the cases, and say why */
+    if (err.supabase?.status !== 400) throw err;
+    const safeOrder = orderBy.startsWith('lead_at') || orderBy.startsWith('contacted_at') || orderBy.startsWith('closed_at') ? 'created_at.desc' : orderBy;
+    const rows = status && ['lead', 'contacted', 'closed'].includes(status)
+      ? []
+      : await dbSelect('profile_check_cases', `${where}select=${BASE_FIELDS}&order=${safeOrder}&limit=200`);
+    return json({
+      cases: rows,
+      warning: `The database is missing columns (${err.supabase.message}). Run supabase/profile-check.sql in the Supabase SQL Editor. Until then, leads cannot be saved.`
+    });
+  }
 }
 
 /* lead pipeline: lead → contacted → closed (any order, so a case can be reopened) */

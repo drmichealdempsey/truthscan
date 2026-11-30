@@ -29,6 +29,7 @@ const checkout = await import('../api/checkout.js');
 const webhook = await import('../api/webhook.js');
 const status = await import('../api/status.js');
 const lead = await import('../api/lead.js');
+const health = await import('../api/health.js');
 const report = await import('../api/report.js');
 const admin = await import('../api/admin.js');
 const cron = await import('../api/cron-cleanup.js');
@@ -607,6 +608,143 @@ await step('missing TinEye / Brave keys skip those steps cleanly', async () => {
   assert.equal(r.body.preview.image.reason, 'not_configured');
   assert.equal(r.body.preview.web.status, 'skipped');
   assert.equal(r.body.preview.web.results, 0);
+});
+
+/* ── saving failures are never hidden ── */
+const SAVE_FAILED = 'We could not save this scan, please try again or email admin@cheattrace.com';
+await step('scan: insert failure → clear error, no case ID, real error logged', async () => {
+  const logged = [];
+  const orig = console.error;
+  console.error = (...a) => logged.push(a.join(' '));
+  mocks.failInserts = true;
+  let r;
+  try {
+    r = await call(scan.POST, req('/api/scan', { method: 'POST', headers: { 'x-forwarded-for': '10.2.0.1' }, body: { ...subject, usernames: {}, photo: null } }));
+  } finally {
+    mocks.failInserts = false;
+    console.error = orig;
+  }
+  assert.equal(r.status, 502);
+  assert.equal(r.body.error, SAVE_FAILED);
+  assert.ok(!('case_id' in r.body), 'no case ID for an unsaved scan');
+  assert.ok(logged.some(l => l.includes('NOT SAVED') && l.includes('mock insert failure')), 'real Supabase error is logged');
+});
+
+await step('scan: Supabase not configured → clear error before scanning', async () => {
+  const saved = process.env.SUPABASE_URL;
+  delete process.env.SUPABASE_URL;
+  const orig = console.error; console.error = () => {};
+  let r;
+  try {
+    r = await call(scan.POST, req('/api/scan', { method: 'POST', headers: { 'x-forwarded-for': '10.2.0.2' }, body: subject }));
+  } finally {
+    process.env.SUPABASE_URL = saved;
+    console.error = orig;
+  }
+  assert.equal(r.status, 503);
+  assert.equal(r.body.error, SAVE_FAILED);
+  assert.ok(!('case_id' in r.body));
+});
+
+/* ── health check ── */
+const healthCall = (body = {}, pw = process.env.ADMIN_PASSWORD, ip = '10.3.0.1') =>
+  call(health.POST, req('/api/health', { method: 'POST', body, headers: { 'x-admin-password': pw, 'x-forwarded-for': ip } }));
+
+await step('health: requires the admin password', async () => {
+  let r = await healthCall({}, 'wrong', '10.3.0.9');
+  assert.equal(r.status, 401);
+  r = await call(health.POST, req('/api/health', { method: 'POST', body: {}, headers: { 'x-forwarded-for': '10.3.0.9' } }));
+  assert.equal(r.status, 401);
+});
+
+await step('health: all green, case lookup, test row cleaned up, no secrets in the output', async () => {
+  const before = db.profile_check_cases.length;
+  const r = await healthCall({ case_id: L.case_id });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  const h = r.body;
+  assert.deepEqual(h.env, { SUPABASE_URL: true, SUPABASE_SERVICE_ROLE_KEY: true, ADMIN_PASSWORD: true, FORMSPREE_SCAN_FORM_ID: false });
+  assert.equal(h.supabase.host, 'mock-project.supabase.test');
+  assert.equal(h.supabase.key_type, 'service_role');
+  assert.equal(h.supabase.read_cases.ok, true);
+  assert.equal(h.supabase.columns.ok, true);
+  assert.equal(h.supabase.write_test.insert.ok, true);
+  assert.equal(h.supabase.write_test.update_scan_notified.ok, true);
+  assert.equal(h.supabase.write_test.delete.ok, true);
+  assert.equal(h.supabase.photo_bucket.private, true);
+  assert.equal(h.supabase.cases_total, before);
+  assert.equal(db.profile_check_cases.length, before, 'test row deleted');
+  assert.equal(h.supabase.case_lookup.found, true);
+  assert.equal(h.supabase.case_lookup.status, 'closed');
+  assert.equal(h.formspree.ok, true);
+  assert.equal(h.formspree.http_status, 200);
+  assert.equal(h.formspree.form_id, 'xkolgbbg');
+  assert.match(h.formspree.form_id_source, /not set/);
+  assert.equal(formspree.at(-1).body.source, 'Health check');
+  assert.equal(h.ok, true);
+  const raw = JSON.stringify(h);
+  for (const secret of [process.env.SUPABASE_SERVICE_ROLE_KEY, process.env.ADMIN_PASSWORD]) {
+    assert.ok(!raw.includes(secret), 'secret leaked');
+  }
+});
+
+await step('health: reports missing columns, unknown case, anon key and Formspree errors', async () => {
+  mocks.missingColumns.add('scan_notified');
+  mocks.formspreeFail = true;
+  const savedKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  let r;
+  try {
+    r = await healthCall({ case_id: 'PC-DFASPXNS' });
+  } finally {
+    mocks.missingColumns.delete('scan_notified');
+    mocks.formspreeFail = false;
+  }
+  const h = r.body;
+  assert.equal(h.ok, false);
+  assert.deepEqual(h.supabase.columns.missing, ['scan_notified']);
+  assert.match(h.supabase.columns.fix, /profile-check\.sql/);
+  assert.equal(h.supabase.write_test.update_scan_notified.ok, false);
+  assert.equal(h.supabase.case_lookup.found, false);
+  assert.equal(h.formspree.ok, false);
+  assert.equal(h.formspree.http_status, 500);
+  assert.equal(h.formspree.error, 'down');
+  process.env.SUPABASE_SERVICE_ROLE_KEY = 'eyJhbGciOiJIUzI1NiJ9.' + Buffer.from('{"role":"anon"}').toString('base64url') + '.x';
+  try {
+    r = await healthCall({ formspree: false }, process.env.ADMIN_PASSWORD, '10.3.0.2');
+  } finally {
+    process.env.SUPABASE_SERVICE_ROLE_KEY = savedKey;
+  }
+  assert.equal(r.body.supabase.key_type, 'anon');
+  assert.equal(r.body.supabase.key_ok, false);
+  assert.match(r.body.supabase.key_note, /service_role/);
+  assert.equal(r.body.formspree.skipped, 'not requested');
+});
+
+await step('health: still answers when Supabase is not configured', async () => {
+  const saved = process.env.SUPABASE_URL;
+  delete process.env.SUPABASE_URL;
+  let r;
+  try {
+    r = await healthCall({ formspree: false });
+  } finally {
+    process.env.SUPABASE_URL = saved;
+  }
+  assert.equal(r.status, 200);
+  assert.equal(r.body.env.SUPABASE_URL, false);
+  assert.match(r.body.supabase.skipped, /SUPABASE_URL/);
+  assert.equal(r.body.ok, false);
+});
+
+await step('admin list still shows cases on a database without the new columns', async () => {
+  mocks.missingColumns.add('scan_notified').add('lead').add('lead_at');
+  let r;
+  try {
+    r = await adminCall({ action: 'list', filter: 'all' });
+  } finally {
+    ['scan_notified', 'lead', 'lead_at'].forEach(c => mocks.missingColumns.delete(c));
+  }
+  assert.equal(r.status, 200);
+  assert.ok(r.body.cases.length > 0);
+  assert.match(r.body.warning, /profile-check\.sql/);
 });
 
 /* ── rate limit ── */

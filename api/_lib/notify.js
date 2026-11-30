@@ -95,9 +95,12 @@ export async function notifyLead(row, lead) {
   return post(leadFields(row, lead));
 }
 
-async function post({ formId, body }) {
+/* returns { ok, status, error, formId }. Never throws, never logs secrets
+   (the form ID is public: it's in the homepage HTML). */
+export async function post({ formId, body }) {
+  const url = `https://formspree.io/f/${encodeURIComponent(formId)}`;
   try {
-    const res = await fetch(`https://formspree.io/f/${encodeURIComponent(formId)}`, {
+    const res = await fetch(url, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -108,13 +111,25 @@ async function post({ formId, body }) {
       body: JSON.stringify(body),
       signal: AbortSignal.timeout(10_000)
     });
+    const text = await res.text().catch(() => '');
     if (!res.ok) {
-      console.error('Formspree error:', res.status, (await res.text().catch(() => '')).slice(0, 500));
-      return { ok: false };
+      console.error(`Formspree ${body.source || ''} to form ${formId} failed: HTTP ${res.status}`, text.slice(0, 500));
+      return { ok: false, status: res.status, error: formspreeError(text), formId };
     }
-    return { ok: true };
+    console.log(`Formspree ${body.source || ''} sent to form ${formId} (case ${body.case_id || '-'})`);
+    return { ok: true, status: res.status, error: null, formId };
   } catch (err) {
-    console.error('Formspree request failed:', err);
-    return { ok: false };
+    console.error(`Formspree ${body.source || ''} to form ${formId} failed:`, err.message);
+    return { ok: false, status: null, error: err.name === 'TimeoutError' ? 'timed out after 10s' : err.message, formId };
   }
+}
+
+/* Formspree errors look like {"error":"...","errors":[{"code":"...","message":"..."}]} */
+function formspreeError(text) {
+  try {
+    const j = JSON.parse(text);
+    const parts = [j.error, ...(j.errors || []).map(e => [e.code, e.message].filter(Boolean).join(': '))].filter(Boolean);
+    if (parts.length) return parts.join(' | ').slice(0, 300);
+  } catch {}
+  return (text || '(empty response)').replace(/\s+/g, ' ').slice(0, 300);
 }
