@@ -165,6 +165,6 @@ async function openaiCheck() {
   return {
     key_present, ok: false, model: CHAT_MODEL, http_status: r.status,
     error_code: r.code || r.type || null, error: r.message,
-    fix: openaiFix(r.status, r.code, r.type)
+    fix: openaiFix(r.status, r.code, r.type, r.message)
   };
 }

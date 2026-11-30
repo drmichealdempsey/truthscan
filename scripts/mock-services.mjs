@@ -29,7 +29,7 @@ export function installMocks() {
     formspree: [],        /* request notifications posted to Formspree */
     braveCalls: [],       /* web search queries sent to Brave */
     openaiCalls: [],      /* chat completions sent to OpenAI */
-    openaiMode: 'ok',     /* ok | quota | invalid_key | down */
+    openaiMode: 'ok',     /* ok | quota | credits | ratelimit | invalid_key | down */
     formspreeFail: false, /* set true to simulate a Formspree outage */
     missingColumns: new Set(), /* columns the fake database rejects, like a schema that wasn't migrated */
     failInserts: false,        /* set true to make every case insert fail (500) */
@@ -68,6 +68,8 @@ export function installMocks() {
       const b = JSON.parse(init.body);
       state.openaiCalls.push({ auth: init.headers.Authorization, body: b });
       if (state.openaiMode === 'quota') return reply({ error: { message: 'You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.', type: 'insufficient_quota', code: 'insufficient_quota' } }, 429);
+      if (state.openaiMode === 'credits') return reply({ error: { message: 'You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.', type: 'insufficient_quota', code: 'credit_balance_exhausted' } }, 429);
+      if (state.openaiMode === 'ratelimit') return reply({ error: { message: 'Rate limit reached for gpt-4o-mini.', type: 'requests', code: 'rate_limit_exceeded' } }, 429);
       if (state.openaiMode === 'invalid_key') return reply({ error: { message: 'Incorrect API key provided: sk-test***', type: 'invalid_request_error', code: 'invalid_api_key' } }, 401);
       if (state.openaiMode === 'down') throw new TypeError('fetch failed');
       return reply({ id: 'chatcmpl-mock', object: 'chat.completion', model: b.model,

@@ -592,6 +592,17 @@ await step('health: OpenAI check reports key present, test call status and the f
   assert.match(o.error, /no credits remaining/);
   assert.match(o.fix, /Add credits/);
 
+  /* the code the live site actually returns */
+  mocks.openaiMode = 'credits';
+  try { out = await quietly(() => healthCall({ formspree: false })); } finally { mocks.openaiMode = 'ok'; }
+  o = out.result.body.openai;
+  assert.equal(o.error_code, 'credit_balance_exhausted');
+  assert.match(o.fix, /Add credits/);
+
+  mocks.openaiMode = 'ratelimit';
+  try { out = await quietly(() => healthCall({ formspree: false })); } finally { mocks.openaiMode = 'ok'; }
+  assert.match(out.result.body.openai.fix, /rate limiting/);
+
   mocks.openaiMode = 'invalid_key';
   try { out = await quietly(() => healthCall({ formspree: false })); } finally { mocks.openaiMode = 'ok'; }
   o = out.result.body.openai;
