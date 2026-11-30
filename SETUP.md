@@ -5,7 +5,7 @@ Profile Check is a **request form**, not an automatic scan. No photos, no userna
 1. On `/profile-check.html` the visitor gives the first name, age and city/state/country of the person they want checked, then their own name, email, optional phone number, preferred contact method (Email or Text message; the phone number is required for Text message) and an optional message.
 2. If `BRAVE_SEARCH_API_KEY` is set, the server runs one public web search (first name + city + age) **before saving**. The results are for you only (admin page + email); the visitor never sees them.
 3. The request is saved in Supabase with status `lead`, and **one** email is sent to you through Formspree (form `xkolgbbg`, the same as the homepage contact form) with everything: reference, client name/email/phone, preferred contact, message, the person to check, the web result count and a link straight to the case in `/admin.html`.
-4. The visitor sees "Thank you. An investigator will contact you within 24 hours." and the Google Ads lead conversion fires.
+4. The visitor sees "Thank you. An investigator will contact you within 24 hours." and the GA4 event `profile_check_request` is sent (see section 9).
 5. You contact them, then mark the case **contacted** and later **closed** in the admin page.
 
 Online payment is **off** (`PAYMENTS_ENABLED: false` in `api/_config/settings.js`), so no price, checkout or payment text is shown anywhere. The Stripe/Paystack code is still in the repo, but the request form has no payment step any more: switching payments back on would also need a payment step added to the page, the payment section restored in `terms.html` (kept there as a comment) and the VERA Profile Check paragraph in `index.html` updated.
@@ -101,3 +101,20 @@ In `/admin.html`, sign in and click **Run health check** at the top. Optionally 
 The same check is available as `POST /api/health` with the `x-admin-password` header (body: `{"case_id":"PC-…","formspree":true}`). It uses the same password lockout as the admin page.
 
 If a request can't be saved, the visitor sees "We could not save your request, please try again or email admin@cheattrace.com" (never a reference number), and the real Supabase error is in Vercel → Project → Logs, searchable for `[request] NOT SAVED`. Formspree failures log `Formspree … failed: HTTP <status>` with Formspree's response.
+
+## 9. Analytics (GA4) and Google Ads
+All public pages (homepage, Profile Check, terms, thanks and every blog post) load `/analytics.js`. The GA4 Measurement ID is set in **one place**, at the top of that file: replace `G-XXXXXXXXXX` with your real ID (GA4 → Admin → Data streams → Web) and redeploy. While the placeholder is there, nothing is loaded or sent.
+
+Lead events, each sent only after a successful submit and never with names, emails or messages:
+
+| Event | When |
+|---|---|
+| `profile_check_request` | a Profile Check request is saved (param `contact_method`) |
+| `contact_form_lead` | the homepage contact form is accepted by Formspree (param `service`) |
+| `vera_lead` | a VERA chat lead reaches Formspree |
+
+In GA4 → Admin → Events, mark all three as **Key events**.
+
+The private pages (`/admin.html`, `/report.html`, `/client-portals/`) do not load analytics on purpose: report links carry a private token in the URL.
+
+There is no Google Ads tag on the site. When the new Google Ads account is ready, add it at the spot marked `GOOGLE ADS TAG GOES HERE` in `/analytics.js` (one `config` line plus the conversion events), or link GA4 to Google Ads and import the three key events as conversions.

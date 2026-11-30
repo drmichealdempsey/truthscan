@@ -1,16 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- Google tag (gtag.js) -->
-<script async src="https://www.googletagmanager.com/gtag/js?id=AW-18273503345"></script>
-<script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-
-  gtag('config', 'AW-18273503345');
-  gtag('config', 'AW-18296457972');
-</script>
+<script src="/analytics.js"></script><!-- GA4 (ID set in /analytics.js). Google Ads tag: see the marked spot in /analytics.js -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>CheatTrace | Cheating Partner Checks, Scam Tracing and Confidential Investigations</title>
@@ -1125,7 +1116,11 @@ form.addEventListener('submit', async e => {
       method: 'POST', body: new FormData(form),
       headers: { Accept: 'application/json' }
     });
-    if (r.ok) { form.style.display = 'none'; ok.style.display = 'block'; }
+    if (r.ok) {
+      /* GA4 lead event (Google Ads conversion: add in /analytics.js) */
+      if (window.ctTrack) window.ctTrack('contact_form_lead', { service: form.elements.service ? form.elements.service.value || 'not_selected' : 'not_selected' });
+      form.style.display = 'none'; ok.style.display = 'block';
+    }
     else alert('Something went wrong. Please try again.');
   } catch { alert('Connection error. Please try again.'); }
 });
@@ -1606,7 +1601,10 @@ RULES:
         try {
           const lead = JSON.parse(leadMatch[1]);
           console.log('Parsed lead object before submission:', lead);
-          await submitLead(lead, history);
+          const delivered = await submitLead(lead, history);
+          /* GA4 lead event, only once the lead actually reached Formspree
+             (Google Ads conversion: add in /analytics.js) */
+          if (delivered && window.ctTrack) window.ctTrack('vera_lead');
           showLeadCard(lead);
           // Redirect to the thank-you page after a short delay so the user
           // can read the final VERA confirmation message first.
@@ -1660,14 +1658,6 @@ RULES:
 
   /* ── show lead collected card in chat ── */
   function showLeadCard(lead) {
-    if (typeof gtag === 'function') {
-      gtag('event', 'conversion', {
-        'send_to': 'AW-18273503345/8TJMCLSEzMUcEPGQvolE',
-        'value': 1.0,
-        'currency': 'USD'
-      });
-    }
-
     const card = document.createElement('div');
     card.className = 'vera-lead-card';
     card.innerHTML = `✓ Case noted &amp; investigator alerted<br>Name: ${lead.name}<br>We'll reach out to: ${lead.email}`;
@@ -1708,11 +1698,13 @@ RULES:
       if (!res.ok) {
         const errText = await res.text();
         console.error('Formspree rejected submission:', res.status, errText);
-      } else {
-        console.log('Formspree submission succeeded:', await res.json());
+        return false;
       }
+      console.log('Formspree submission succeeded:', await res.json());
+      return true;
     } catch(e) {
       console.error('Formspree submit network error:', e);
+      return false;
     }
   }
 

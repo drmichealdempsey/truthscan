@@ -1,16 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- Google tag (gtag.js) -->
-<script async src="https://www.googletagmanager.com/gtag/js?id=AW-18273503345"></script>
-<script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-
-  gtag('config', 'AW-18273503345');
-  gtag('config', 'AW-18296457972');
-</script>
+<script src="/analytics.js"></script><!-- GA4 (ID set in /analytics.js). Google Ads tag: see the marked spot in /analytics.js -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Profile Check Request | CheatTrace</title>
@@ -663,10 +654,8 @@ footer { background: var(--bg); border-top: 1px solid var(--border); padding: 2.
       if (!res.ok || !data.ok || !data.case_id) {
         throw new Error(data.error || 'We could not save your request, please try again or email admin@cheattrace.com');
       }
-      if (typeof gtag === 'function') {
-        /* same Google Ads lead conversion as a VERA chat lead */
-        gtag('event', 'conversion', { 'send_to': 'AW-18273503345/8TJMCLSEzMUcEPGQvolE', 'value': 1.0, 'currency': 'USD' });
-      }
+      /* GA4 lead event (Google Ads conversion: add in /analytics.js) */
+      if (window.ctTrack) window.ctTrack('profile_check_request', { contact_method: payload.contact_method });
       showDone(data.case_id);
     } catch (err) {
       setErr(err.message);
