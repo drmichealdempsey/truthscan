@@ -14,6 +14,7 @@ export const MOCK_ENV = {
   STRIPE_WEBHOOK_SECRET: 'whsec_test_secret',
   PAYSTACK_SECRET_KEY: 'sk_test_paystack_mock',
   BRAVE_SEARCH_API_KEY: 'brave-test',
+  OPENAI_API_KEY: 'sk-test-mock-openai-key-0123456789',
   RESEND_API_KEY: 're_test',
   ADMIN_PASSWORD: 'correct horse battery staple',
   CRON_SECRET: 'cron-test-secret',
@@ -27,6 +28,8 @@ export function installMocks() {
     emails: [],
     formspree: [],        /* request notifications posted to Formspree */
     braveCalls: [],       /* web search queries sent to Brave */
+    openaiCalls: [],      /* chat completions sent to OpenAI */
+    openaiMode: 'ok',     /* ok | quota | invalid_key | down */
     formspreeFail: false, /* set true to simulate a Formspree outage */
     missingColumns: new Set(), /* columns the fake database rejects, like a schema that wasn't migrated */
     failInserts: false,        /* set true to make every case insert fail (500) */
@@ -59,6 +62,16 @@ export function installMocks() {
       state.paystackCalls.push(b);
       state.sessions.set(b.reference, { provider: 'paystack', params: b });
       return reply({ status: true, data: { authorization_url: `${process.env.SITE_URL}/__mock/pay?session=${b.reference}`, reference: b.reference } });
+    }
+
+    if (url.host === 'api.openai.com') {
+      const b = JSON.parse(init.body);
+      state.openaiCalls.push({ auth: init.headers.Authorization, body: b });
+      if (state.openaiMode === 'quota') return reply({ error: { message: 'You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.', type: 'insufficient_quota', code: 'insufficient_quota' } }, 429);
+      if (state.openaiMode === 'invalid_key') return reply({ error: { message: 'Incorrect API key provided: sk-test***', type: 'invalid_request_error', code: 'invalid_api_key' } }, 401);
+      if (state.openaiMode === 'down') throw new TypeError('fetch failed');
+      return reply({ id: 'chatcmpl-mock', object: 'chat.completion', model: b.model,
+        choices: [{ index: 0, message: { role: 'assistant', content: "Hi, I'm VERA. What brings you here today?" }, finish_reason: 'stop' }] });
     }
 
     if (url.host === 'formspree.io') {

@@ -1,83 +1,35 @@
-export const config = { runtime: 'edge' };
+/* POST /api/chat: VERA, the chat assistant on the homepage.
+   Body: { messages: [{ role: 'system' | 'user' | 'assistant', content: string }, ...] }
+   Returns OpenAI's Chat Completions response ({ choices: [...] }) on success.
 
-export default async function handler(req) {
+   On failure the browser gets a short, safe error ({ error, code }). The real OpenAI
+   status and message are logged server-side (Vercel > Logs, search "[chat]") and shown
+   by the admin health check. The API key is never logged or returned. */
 
-  /* only allow POST */
-  if (req.method !== 'POST') {
-    return new Response(JSON.stringify({ error: 'Method not allowed' }), {
-      status: 405,
-      headers: { 'Content-Type': 'application/json' }
-    });
+import { json, fail, handle, originAllowed, readJson } from './_lib/http.js';
+import { chatCompletion } from './_lib/openai.js';
+
+const ROLES = ['system', 'user', 'assistant'];
+const MAX_MESSAGES = 60;
+const MAX_CHARS = 40000;   /* whole conversation, including VERA's ~8k-character prompt */
+
+export const POST = handle(async (req) => {
+  if (!originAllowed(req)) return fail('Forbidden', 403);
+
+  const body = await readJson(req);
+  const messages = body?.messages;
+  if (!Array.isArray(messages) || !messages.length || messages.length > MAX_MESSAGES) return fail('Missing messages');
+  let chars = 0;
+  for (const m of messages) {
+    if (!m || !ROLES.includes(m.role) || typeof m.content !== 'string') return fail('Invalid message');
+    chars += m.content.length;
   }
+  if (chars > MAX_CHARS) return fail('Conversation too long. Please refresh the page to start again.', 413);
 
-  /* block requests not coming from your own domain */
-  const origin = req.headers.get('origin') || '';
-  const allowed = [
-    'https://cheattrace.com',          /* production domain */
-    'https://www.cheattrace.com',      /* www version */
-    'https://truthscan-xi.vercel.app', /* current Vercel deployment */
-    'http://localhost:3000',           /* local testing */
-    'http://127.0.0.1:5500'           /* VS Code Live Server */
-  ];
-  if (!allowed.includes(origin)) {
-    return new Response(JSON.stringify({ error: 'Forbidden' }), {
-      status: 403,
-      headers: { 'Content-Type': 'application/json' }
-    });
-  }
+  const out = await chatCompletion(messages.map(m => ({ role: m.role, content: m.content })), { tag: 'chat' });
+  if (out.ok) return json(out.data);
 
-  /* parse the incoming messages from the browser */
-  let body;
-  try {
-    body = await req.json();
-  } catch {
-    return new Response(JSON.stringify({ error: 'Invalid JSON' }), {
-      status: 400,
-      headers: { 'Content-Type': 'application/json' }
-    });
-  }
-
-  const { messages } = body;
-  if (!messages || !Array.isArray(messages)) {
-    return new Response(JSON.stringify({ error: 'Missing messages' }), {
-      status: 400,
-      headers: { 'Content-Type': 'application/json' }
-    });
-  }
-
-  /* call OpenAI — key is read from Vercel environment, never sent to browser */
-  const openaiRes = await fetch('https://api.openai.com/v1/chat/completions', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': `Bearer ${process.env.OPENAI_API_KEY}`
-    },
-    body: JSON.stringify({
-      model: 'gpt-4o-mini',
-      max_tokens: 300,
-      temperature: 0.7,
-      messages
-    })
-  });
-
-  const data = await openaiRes.json();
-
-  if (!openaiRes.ok) {
-    return new Response(JSON.stringify({ error: data.error?.message || 'OpenAI error' }), {
-      status: openaiRes.status,
-      headers: {
-        'Content-Type': 'application/json',
-        'Access-Control-Allow-Origin': origin
-      }
-    });
-  }
-
-  /* return the reply to the browser */
-  return new Response(JSON.stringify(data), {
-    status: 200,
-    headers: {
-      'Content-Type': 'application/json',
-      'Access-Control-Allow-Origin': origin
-    }
-  });
-}
+  /* keep billing / key details out of the public response */
+  const status = out.code === 'openai_key_missing' ? 503 : out.status === 429 ? 503 : 502;
+  return json({ error: 'VERA is temporarily unavailable.', code: out.code || `openai_${out.status || 'error'}` }, status);
+});

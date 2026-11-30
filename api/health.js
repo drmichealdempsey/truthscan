@@ -1,6 +1,6 @@
 /* POST /api/health — protected health check for the Profile Check backend.
    Auth: x-admin-password header, same check and lockout as /api/admin.
-   Body (optional): { case_id: "PC-XXXXXXXX", formspree: true }
+   Body (optional): { case_id: "PC-XXXXXXXX", formspree: true, openai: true }
 
    Reports only booleans, HTTP statuses and error text. Never returns or logs
    secrets (keys, passwords). The Supabase host and Formspree form ID are not
@@ -12,6 +12,7 @@ import { dbSelect, dbInsert, dbDelete, dbCount, supabaseHost, enc } from './_lib
 import { randomToken } from './_lib/crypto.js';
 import { validCaseId } from './_lib/cases.js';
 import { post } from './_lib/notify.js';
+import { chatCompletion, openaiFix, CHAT_MODEL } from './_lib/openai.js';
 import { SETTINGS, siteUrl, formspreeFormId } from './_config/settings.js';
 
 /* required for Profile Check requests to work; BRAVE_SEARCH_API_KEY is optional (web search) */
@@ -33,17 +34,20 @@ export const POST = handle(async (req) => {
     : { skipped: 'SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY is not set' };
 
   const formspree = body.formspree === false ? { skipped: 'not requested' } : await formspreeCheck();
+  const openai = body.openai === false ? { skipped: 'not requested' } : await openaiCheck();
 
   const supabaseOk = !supabase.skipped && supabase.key_ok && supabase.read_cases.ok && supabase.columns.ok &&
     supabase.write_test.insert.ok && supabase.write_test.delete.ok;
   return json({
-    ok: Boolean(env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY && env.ADMIN_PASSWORD && supabaseOk && (formspree.skipped || formspree.ok)),
+    ok: Boolean(env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY && env.ADMIN_PASSWORD && supabaseOk &&
+      (formspree.skipped || formspree.ok) && (openai.skipped || openai.ok)),
     checked_at: new Date().toISOString(),
     deployment: { vercel_env: process.env.VERCEL_ENV || 'local', site_url: siteUrl() },
     env,
     optional_env,
     supabase,
-    formspree
+    formspree,
+    openai
   });
 });
 
@@ -146,5 +150,21 @@ async function formspreeCheck() {
     ok: r.ok,
     http_status: r.status,
     error: r.error
+  };
+}
+
+/* VERA: is the key there, and does a 1-token test completion work? */
+async function openaiCheck() {
+  const key_present = Boolean((process.env.OPENAI_API_KEY || '').trim());
+  if (!key_present) {
+    return { key_present, ok: false, model: CHAT_MODEL, http_status: null, error_code: 'openai_key_missing',
+      error: 'OPENAI_API_KEY is not set', fix: 'Add OPENAI_API_KEY in Vercel > Settings > Environment Variables (Production), then redeploy.' };
+  }
+  const r = await chatCompletion([{ role: 'user', content: 'Reply with OK.' }], { maxTokens: 1, temperature: 0, timeoutMs: 15000, tag: 'health' });
+  if (r.ok) return { key_present, ok: true, model: CHAT_MODEL, http_status: r.status, error_code: null, error: null };
+  return {
+    key_present, ok: false, model: CHAT_MODEL, http_status: r.status,
+    error_code: r.code || r.type || null, error: r.message,
+    fix: openaiFix(r.status, r.code, r.type)
   };
 }

@@ -1605,7 +1605,7 @@ RULES:
       const data = await res.json();
 
       if (!res.ok) {
-        throw new Error(data.error?.message || 'API error');
+        throw new Error((data.error && (data.error.message || data.error)) || 'API error');
       }
 
       const raw = data.choices[0].message.content || '';

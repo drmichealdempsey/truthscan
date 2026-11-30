@@ -27,6 +27,7 @@ const report = await import('../api/report.js');
 const admin = await import('../api/admin.js');
 const cron = await import('../api/cron-cleanup.js');
 const health = await import('../api/health.js');
+const chat = await import('../api/chat.js');
 const { SETTINGS } = await import('../api/_config/settings.js');
 
 function req(path, { method = 'GET', body, headers = {}, raw } = {}) {
@@ -526,6 +527,84 @@ await step('admin list still shows cases on a database without the lead columns'
   assert.equal(out.result.status, 200);
   assert.ok(out.result.body.cases.length > 0);
   assert.match(out.result.body.warning, /profile-check\.sql/);
+});
+
+/* ── VERA chat ── */
+const chatCall = (body, headers = {}) => call(chat.POST, req('/api/chat', { method: 'POST', body, headers }));
+const convo = { messages: [{ role: 'system', content: 'You are VERA. ' + 'x'.repeat(7700) }, { role: 'assistant', content: 'Hi' }, { role: 'user', content: 'I think my partner is cheating' }] };
+
+await step('chat: widget request format works and returns OpenAI choices', async () => {
+  mocks.openaiCalls.length = 0;
+  const r = await chatCall(convo);
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.equal(r.body.choices[0].message.content, "Hi, I'm VERA. What brings you here today?");
+  const sent = mocks.openaiCalls[0];
+  assert.equal(sent.body.model, 'gpt-4o-mini');
+  assert.equal(sent.body.messages.length, 3);
+  assert.equal(sent.auth, `Bearer ${process.env.OPENAI_API_KEY}`);
+});
+
+await step('chat: rejects foreign origins and bad bodies', async () => {
+  assert.equal((await chatCall(convo, { origin: 'https://evil.test' })).status, 403);
+  assert.equal((await chatCall({})).status, 400);
+  assert.equal((await chatCall({ messages: [{ role: 'hacker', content: 'x' }] })).status, 400);
+  assert.equal((await chatCall({ messages: [{ role: 'user', content: 'x'.repeat(40001) }] })).status, 413);
+});
+
+await step('chat: OpenAI out of credits → safe error to the browser, real error logged, key never logged', async () => {
+  mocks.openaiMode = 'quota';
+  let out;
+  try { out = await quietly(() => chatCall(convo)); } finally { mocks.openaiMode = 'ok'; }
+  assert.equal(out.result.status, 503);
+  assert.deepEqual(out.result.body, { error: 'VERA is temporarily unavailable.', code: 'insufficient_quota' });
+  assert.ok(out.logged.some(l => l.includes('[chat] OpenAI error: HTTP 429 insufficient_quota') && l.includes('no credits remaining')));
+  assert.ok(!out.logged.join(' ').includes(process.env.OPENAI_API_KEY), 'key not logged');
+});
+
+await step('chat: missing key or OpenAI unreachable → clear code, nothing sent with "Bearer undefined"', async () => {
+  const saved = process.env.OPENAI_API_KEY;
+  delete process.env.OPENAI_API_KEY;
+  mocks.openaiCalls.length = 0;
+  let out;
+  try { out = await quietly(() => chatCall(convo)); } finally { process.env.OPENAI_API_KEY = saved; }
+  assert.equal(out.result.status, 503);
+  assert.equal(out.result.body.code, 'openai_key_missing');
+  assert.equal(mocks.openaiCalls.length, 0);
+  assert.ok(out.logged.some(l => l.includes('OPENAI_API_KEY is not set')));
+  mocks.openaiMode = 'down';
+  try { out = await quietly(() => chatCall(convo)); } finally { mocks.openaiMode = 'ok'; }
+  assert.equal(out.result.status, 502);
+  assert.equal(out.result.body.code, 'network_error');
+});
+
+await step('health: OpenAI check reports key present, test call status and the fix', async () => {
+  let r = await healthCall({ formspree: false });
+  assert.deepEqual({ ...r.body.openai }, { key_present: true, ok: true, model: 'gpt-4o-mini', http_status: 200, error_code: null, error: null });
+  assert.equal(mocks.openaiCalls.at(-1).body.max_tokens, 1, 'tiny test call');
+
+  mocks.openaiMode = 'quota';
+  let out;
+  try { out = await quietly(() => healthCall({ formspree: false })); } finally { mocks.openaiMode = 'ok'; }
+  let o = out.result.body.openai;
+  assert.equal(out.result.body.ok, false);
+  assert.equal(o.http_status, 429);
+  assert.equal(o.error_code, 'insufficient_quota');
+  assert.match(o.error, /no credits remaining/);
+  assert.match(o.fix, /Add credits/);
+
+  mocks.openaiMode = 'invalid_key';
+  try { out = await quietly(() => healthCall({ formspree: false })); } finally { mocks.openaiMode = 'ok'; }
+  o = out.result.body.openai;
+  assert.equal(o.http_status, 401);
+  assert.equal(o.error_code, 'invalid_api_key');
+  assert.match(o.fix, /new secret key/);
+
+  const saved = process.env.OPENAI_API_KEY;
+  delete process.env.OPENAI_API_KEY;
+  try { r = await healthCall({ formspree: false }); } finally { process.env.OPENAI_API_KEY = saved; }
+  assert.equal(r.body.openai.key_present, false);
+  assert.equal(r.body.openai.error_code, 'openai_key_missing');
+  assert.ok(!JSON.stringify(r.body).includes('sk-test-mock'), 'key never returned');
 });
 
 /* ── abuse limits ── */
