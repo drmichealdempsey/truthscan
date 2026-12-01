@@ -1378,6 +1378,22 @@ form.addEventListener('submit', async e => {
   line-height: 1.7;
 }
 
+/* offline lead form (same card look) and mailto link in VERA messages */
+.vera-lead-form { display: flex; flex-direction: column; gap: 8px; color: #6B8F72; }
+.vera-lead-form input {
+  background: #0D1410; border: 1px solid rgba(0,230,118,0.2); color: #E2EDE4;
+  font-family: inherit; font-size: 13px; padding: 8px 10px; outline: none;
+}
+.vera-lead-form input:focus { border-color: rgba(0,230,118,0.5); }
+.vera-lead-form button {
+  background: #00E676; color: #070A09; border: 0; cursor: pointer;
+  font-family: inherit; font-weight: 700; font-size: 12px; padding: 9px 12px;
+}
+.vera-lead-form button:disabled { background: #1A2E1F; color: #2E4733; cursor: default; }
+.vera-lead-err:empty { display: none; }
+.vera-lead-err { color: #FF8A80; }
+.vera-lead-err a, .vmsg-bubble a.vera-mail { color: #00E676; text-decoration: underline; }
+
 /* Profile Check suggestion card inside chat */
 .vera-pc-card {
   background: rgba(0,230,118,0.05);
@@ -1511,6 +1527,8 @@ RULES:
   /* set when /api/chat says retrying won't help (e.g. OpenAI out of credits):
      stop calling it and point visitors to texting / Profile Check instead */
   let veraOffline = false;
+  /* both contact options, shown whenever VERA is offline (rendered as HTML by addMsg) */
+  const VERA_CONTACT_LINE = 'Text us at +1 (734) 360-7299 or email <a href="mailto:admin@cheattrace.com" class="vera-mail">admin@cheattrace.com</a>.';
   let panelOpen = false;
   let greeted = false;
 
@@ -1590,7 +1608,7 @@ RULES:
     history.push({ role: 'user', content: text });
 
     if (veraOffline) {
-      addMsg('vera', "I'm still offline, sorry. The fastest way to reach an investigator is to text us at +1 (734) 360-7299 (texts only), or use the Profile Check request above.");
+      addMsg('vera', "I'm still offline, sorry. " + VERA_CONTACT_LINE + (leadSent ? '' : ' Or leave your name and email in the form above and an investigator will reach out.'));
       return;
     }
 
@@ -1662,7 +1680,8 @@ RULES:
       typingEl.remove();
       if (err.retry === false) {
         veraOffline = true;
-        addMsg('vera', "I'm sorry, I'm offline right now, but an investigator can still help you today. Text us (texts only, no calls) or send a free, confidential Profile Check request:");
+        addMsg('vera', "I'm sorry, I'm offline right now, but an investigator can still help you today. " + VERA_CONTACT_LINE + (leadSent ? '' : ' Or leave your name and email below and we\'ll reach out:'));
+        if (!leadSent) showLeadFormCard();
         showTextCard();
         showProfileCheckCard();
       } else {
@@ -1712,8 +1731,49 @@ RULES:
   function showLeadCard(lead) {
     const card = document.createElement('div');
     card.className = 'vera-lead-card';
-    card.innerHTML = `✓ Case noted &amp; investigator alerted<br>Name: ${lead.name}<br>We'll reach out to: ${lead.email}`;
+    const esc = s => String(s || '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+    card.innerHTML = `✓ Case noted &amp; investigator alerted<br>Name: ${esc(lead.name)}<br>We'll reach out to: ${esc(lead.email)}`;
     msgs.appendChild(card);
+    msgs.scrollTop = msgs.scrollHeight;
+  }
+
+  /* ── offline lead capture: name + email form inside chat, sent to Formspree
+        via submitLead() like a VERA-collected lead, then the confirmation card ── */
+  function showLeadFormCard() {
+    const form = document.createElement('form');
+    form.className = 'vera-lead-card vera-lead-form';
+    form.noValidate = true;
+    form.innerHTML =
+      '<div>Leave your details · an investigator will contact you confidentially</div>' +
+      '<input name="name" type="text" placeholder="Your name" autocomplete="name" maxlength="100" required>' +
+      '<input name="email" type="email" placeholder="Your email" autocomplete="email" maxlength="200" required>' +
+      '<button type="submit">Send to an investigator</button>' +
+      '<div class="vera-lead-err" role="alert"></div>';
+    const errEl = form.querySelector('.vera-lead-err');
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (leadSent) return;
+      const name = form.elements.name.value.trim();
+      const email = form.elements.email.value.trim();
+      if (!name) { errEl.textContent = 'Please enter your name.'; return; }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { errEl.textContent = 'Please enter a valid email address.'; return; }
+      errEl.textContent = '';
+      const btn = form.querySelector('button');
+      btn.disabled = true; btn.textContent = 'Sending…';
+      const lead = { name, email, country: '', summary: 'Left details via the VERA offline form (AI chat unavailable).' };
+      const delivered = await submitLead(lead, history);
+      if (!delivered) {
+        btn.disabled = false; btn.textContent = 'Send to an investigator';
+        errEl.innerHTML = 'Sorry, that didn\'t go through. ' + VERA_CONTACT_LINE;
+        return;
+      }
+      leadSent = true;
+      if (window.ctTrack) window.ctTrack('vera_lead');
+      form.remove();
+      showLeadCard(lead);
+      setTimeout(() => { window.location.href = '/thanks.html'; }, 2500);
+    });
+    msgs.appendChild(form);
     msgs.scrollTop = msgs.scrollHeight;
   }
 

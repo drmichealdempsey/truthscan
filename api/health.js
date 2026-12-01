@@ -153,12 +153,16 @@ async function formspreeCheck() {
   };
 }
 
-/* VERA: is the key there, and does a 1-token test completion work? */
+/* VERA: is the key there, and does a 1-token test completion work?
+   No key is a supported setup, not a failure: VERA runs in fallback mode (contact
+   options + lead form, no AI replies), so it doesn't turn the overall check red. */
+const OPENAI_FALLBACK_STATUS = 'OpenAI not configured: VERA in fallback mode';
 async function openaiCheck() {
   const key_present = Boolean((process.env.OPENAI_API_KEY || '').trim());
   if (!key_present) {
-    return { key_present, ok: false, model: CHAT_MODEL, http_status: null, error_code: 'openai_key_missing',
-      error: 'OPENAI_API_KEY is not set', fix: 'Add OPENAI_API_KEY in Vercel > Settings > Environment Variables (Production), then redeploy.' };
+    return { key_present, ok: true, fallback: true, status: OPENAI_FALLBACK_STATUS, model: CHAT_MODEL, http_status: null,
+      error_code: null, error: null,
+      note: 'Visitors get the text/email contact options and a lead form instead of AI replies. To turn VERA on, add OPENAI_API_KEY in Vercel > Settings > Environment Variables (Production), then redeploy.' };
   }
   const r = await chatCompletion([{ role: 'user', content: 'Reply with OK.' }], { maxTokens: 1, temperature: 0, timeoutMs: 15000, tag: 'health' });
   if (r.ok) return { key_present, ok: true, model: CHAT_MODEL, http_status: r.status, error_code: null, error: null };

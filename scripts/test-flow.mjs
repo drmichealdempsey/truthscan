@@ -600,6 +600,18 @@ await step('chat: widget handles retry:false with an offline fallback that stops
   assert.match(html, /err\.retry === false\) \{\s*veraOffline = true;[\s\S]*?showTextCard\(\);\s*showProfileCheckCard\(\);/);
 });
 
+await step('chat: offline VERA shows text + mailto email and a lead form that goes to Formspree', async () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const config = readFileSync(new URL('../site-config.js', import.meta.url), 'utf8');
+  assert.ok(html.includes('Text us at +1 (734) 360-7299 or email <a href="mailto:admin@cheattrace.com" class="vera-mail">admin@cheattrace.com</a>.'));
+  assert.match(html, /veraOffline = true;\s*addMsg\('vera', [^\n]*VERA_CONTACT_LINE/, 'first offline reply has both contact options');
+  assert.match(html, /if \(veraOffline\) \{\s*addMsg\('vera', [^\n]*VERA_CONTACT_LINE/, 'later offline replies too');
+  assert.match(html, /if \(!leadSent\) showLeadFormCard\(\);/);
+  assert.match(html, /function showLeadFormCard\(\)[\s\S]*?await submitLead\(lead, history\)[\s\S]*?showLeadCard\(lead\)/);
+  assert.match(html, /fetch\(window\.CT_CONFIG_formspreeUrl\(\)/);
+  assert.match(config, /FORMSPREE_FORM_ID: 'xyewqbnp'/);
+});
+
 await step('health: OpenAI check reports key present, test call status and the fix', async () => {
   let r = await healthCall({ formspree: false });
   assert.deepEqual({ ...r.body.openai }, { key_present: true, ok: true, model: 'gpt-4o-mini', http_status: 200, error_code: null, error: null });
@@ -637,7 +649,11 @@ await step('health: OpenAI check reports key present, test call status and the f
   delete process.env.OPENAI_API_KEY;
   try { r = await healthCall({ formspree: false }); } finally { process.env.OPENAI_API_KEY = saved; }
   assert.equal(r.body.openai.key_present, false);
-  assert.equal(r.body.openai.error_code, 'openai_key_missing');
+  assert.equal(r.body.openai.ok, true, 'missing key is fallback mode, not a failure');
+  assert.equal(r.body.openai.fallback, true);
+  assert.equal(r.body.openai.status, 'OpenAI not configured: VERA in fallback mode');
+  assert.equal(r.body.openai.error_code, null);
+  assert.equal(r.body.ok, true, 'overall health stays green without an OpenAI key');
   assert.ok(!JSON.stringify(r.body).includes('sk-test-mock'), 'key never returned');
 });
 

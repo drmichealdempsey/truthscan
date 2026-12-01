@@ -515,6 +515,7 @@ textarea#report-text { width: 100%; min-height: 260px; resize: vertical; line-he
     head('OpenAI (VERA chat)');
     const o = h.openai || { skipped: 'not reported' };
     if (o.skipped) line(null, 'Not tested', o.skipped);
+    else if (o.fallback) line(null, o.status || 'OpenAI not configured: VERA in fallback mode', o.note || '');
     else {
       line(o.key_present, 'OPENAI_API_KEY ' + (o.key_present ? 'is set' : 'is NOT set'));
       line(o.ok, o.ok ? `Test reply from ${o.model} (HTTP ${o.http_status})` : `Test call failed${o.http_status ? ' (HTTP ' + o.http_status + ')' : ''}${o.error_code ? ' · ' + o.error_code : ''}`,
