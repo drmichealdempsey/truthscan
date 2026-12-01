@@ -9,6 +9,7 @@
 
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { MOCK_ENV, installMocks, stripeWebhook, paystackWebhook } from './mock-services.mjs';
 
 const ORIGIN = 'http://localhost:3000';
@@ -556,7 +557,7 @@ await step('chat: OpenAI out of credits → safe error to the browser, real erro
   let out;
   try { out = await quietly(() => chatCall(convo)); } finally { mocks.openaiMode = 'ok'; }
   assert.equal(out.result.status, 503);
-  assert.deepEqual(out.result.body, { error: 'VERA is temporarily unavailable.', code: 'insufficient_quota' });
+  assert.deepEqual(out.result.body, { error: 'VERA is temporarily unavailable.', code: 'insufficient_quota', retry: false });
   assert.ok(out.logged.some(l => l.includes('[chat] OpenAI error: HTTP 429 insufficient_quota') && l.includes('no credits remaining')));
   assert.ok(!out.logged.join(' ').includes(process.env.OPENAI_API_KEY), 'key not logged');
 });
@@ -575,6 +576,28 @@ await step('chat: missing key or OpenAI unreachable → clear code, nothing sent
   try { out = await quietly(() => chatCall(convo)); } finally { mocks.openaiMode = 'ok'; }
   assert.equal(out.result.status, 502);
   assert.equal(out.result.body.code, 'network_error');
+});
+
+await step('chat: retry flag drives the widget fallback (offline for account problems, retry for transient ones)', async () => {
+  const expect = { quota: false, credits: false, invalid_key: false, ratelimit: true, down: true };
+  for (const [mode, retry] of Object.entries(expect)) {
+    mocks.openaiMode = mode;
+    let out;
+    try { out = await quietly(() => chatCall(convo)); } finally { mocks.openaiMode = 'ok'; }
+    assert.equal(out.result.body.retry, retry, `${mode} → retry ${retry}`);
+  }
+  const saved = process.env.OPENAI_API_KEY;
+  delete process.env.OPENAI_API_KEY;
+  let out;
+  try { out = await quietly(() => chatCall(convo)); } finally { process.env.OPENAI_API_KEY = saved; }
+  assert.equal(out.result.body.retry, false, 'missing key → offline');
+});
+
+await step('chat: widget handles retry:false with an offline fallback that stops calling the API', async () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(html, /err\.retry = data\.retry !== false/);
+  assert.match(html, /if \(veraOffline\) \{[\s\S]*?return;/);
+  assert.match(html, /err\.retry === false\) \{\s*veraOffline = true;[\s\S]*?showTextCard\(\);\s*showProfileCheckCard\(\);/);
 });
 
 await step('health: OpenAI check reports key present, test call status and the fix', async () => {

@@ -7,7 +7,7 @@
    by the admin health check. The API key is never logged or returned. */
 
 import { json, fail, handle, originAllowed, readJson } from './_lib/http.js';
-import { chatCompletion } from './_lib/openai.js';
+import { chatCompletion, openaiRetryable } from './_lib/openai.js';
 
 const ROLES = ['system', 'user', 'assistant'];
 const MAX_MESSAGES = 60;
@@ -29,7 +29,8 @@ export const POST = handle(async (req) => {
   const out = await chatCompletion(messages.map(m => ({ role: m.role, content: m.content })), { tag: 'chat' });
   if (out.ok) return json(out.data);
 
-  /* keep billing / key details out of the public response */
+  /* keep billing / key details out of the public response. `retry: false` tells the
+     widget to stop calling us and switch to its offline fallback (text us / Profile Check). */
   const status = out.code === 'openai_key_missing' ? 503 : out.status === 429 ? 503 : 502;
-  return json({ error: 'VERA is temporarily unavailable.', code: out.code || `openai_${out.status || 'error'}` }, status);
+  return json({ error: 'VERA is temporarily unavailable.', code: out.code || `openai_${out.status || 'error'}`, retry: openaiRetryable(out) }, status);
 });

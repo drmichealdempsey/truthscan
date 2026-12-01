@@ -1508,6 +1508,9 @@ RULES:
 
   let history = [];
   let leadSent = false;
+  /* set when /api/chat says retrying won't help (e.g. OpenAI out of credits):
+     stop calling it and point visitors to texting / Profile Check instead */
+  let veraOffline = false;
   let panelOpen = false;
   let greeted = false;
 
@@ -1585,6 +1588,12 @@ RULES:
   async function veraSubmit(text) {
     addMsg('user', text);
     history.push({ role: 'user', content: text });
+
+    if (veraOffline) {
+      addMsg('vera', "I'm still offline, sorry. The fastest way to reach an investigator is to text us at +1 (734) 360-7299 (texts only), or use the Profile Check request above.");
+      return;
+    }
+
     sendBtn.disabled = true;
     input.disabled = true;
 
@@ -1605,7 +1614,10 @@ RULES:
       const data = await res.json();
 
       if (!res.ok) {
-        throw new Error((data.error && (data.error.message || data.error)) || 'API error');
+        const err = new Error((data.error && (data.error.message || data.error)) || 'API error');
+        err.retry = data.retry !== false;
+        err.code = data.code;
+        throw err;
       }
 
       const raw = data.choices[0].message.content || '';
@@ -1648,8 +1660,16 @@ RULES:
 
     } catch (err) {
       typingEl.remove();
-      addMsg('vera', "I'm sorry, I'm having a brief connection issue. Please try again in a moment, or text us at +1 (734) 360-7299 (texts only). 🙏");
-      console.error('VERA error:', err);
+      if (err.retry === false) {
+        veraOffline = true;
+        addMsg('vera', "I'm sorry, I'm offline right now, but an investigator can still help you today. Text us (texts only, no calls) or send a free, confidential Profile Check request:");
+        showTextCard();
+        showProfileCheckCard();
+      } else {
+        addMsg('vera', "I'm sorry, I'm having a brief connection issue. Please try again in a moment, or text an investigator directly:");
+        showTextCard();
+      }
+      console.error('VERA error:', err.code || '', err);
     } finally {
       sendBtn.disabled = false;
       input.disabled = false;

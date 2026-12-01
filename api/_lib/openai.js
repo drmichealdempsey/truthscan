@@ -17,6 +17,16 @@ export function openaiFix(status, code, type, message = '') {
   return null;
 }
 
+/* Will retrying the same request soon plausibly work? False for account/config
+   problems (no credits, missing or bad key, no model access) that need a human fix;
+   true for rate limits, OpenAI outages, timeouts and network errors. */
+export function openaiRetryable({ status, code, type, message = '' }) {
+  if (code === 'openai_key_missing') return false;
+  if (BILLING_CODES.includes(code) || BILLING_CODES.includes(type) || (status === 429 && /credit|billing|quota/i.test(message))) return false;
+  if (status === 401 || status === 403 || status === 404) return false;
+  return true;
+}
+
 /* returns { ok, status, data } or { ok: false, status, code, type, message } */
 export async function chatCompletion(messages, { maxTokens = 300, temperature = 0.7, timeoutMs = 25000, tag = 'chat' } = {}) {
   const key = (process.env.OPENAI_API_KEY || '').trim();
