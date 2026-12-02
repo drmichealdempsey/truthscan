@@ -1,9 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script src="/analytics.js"></script>
 <script src="/textus.js" defer></script><!-- shared "Text us" component: number and message are set in /textus.js -->
-<!-- GA4 (ID set in /analytics.js). Google Ads tag: see the marked spot in /analytics.js -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Profile Check Request | CheatTrace</title>
@@ -674,8 +672,6 @@ footer { background: var(--bg); border-top: 1px solid var(--border); padding: 2.
       if (!res.ok || !data.ok || !data.case_id) {
         throw new Error(data.error || 'We could not save your request, please try again or email admin@cheattrace.com');
       }
-      /* GA4 lead event (Google Ads conversion: add in /analytics.js) */
-      if (window.ctTrack) window.ctTrack('profile_check_request', { contact_method: payload.contact_method });
       showDone(data.case_id);
     } catch (err) {
       setErr(err.message);

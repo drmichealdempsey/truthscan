@@ -4,7 +4,7 @@
    How pages use it (include <script src="/textus.js" defer></script>):
      <a data-textus="hero" href="sms:+17343607299?&body=...">Text us</a>
         Any element with data-textus becomes a Text us control. The value is the
-        location reported to GA4. Optional data-textus-body overrides the message.
+        location of the control on the page. Optional data-textus-body overrides the message.
         Mobile: opens the messages app (sms: link). Desktop: opens a panel with the
         number, a copy button and a QR code that opens the same sms: link.
      <div data-textus-card="contact"></div>
@@ -13,11 +13,7 @@
      A floating "Text us" button is added on mobile on every page that loads this
      script, unless <body data-textus-fab="off">. It hides while an element marked
      data-textus-primary (the homepage hero button) is on screen. Private pages (admin, report,
-     client portals) don't load this script.
-
-   GA4: fires text_click { page_path, location, action } via window.ctTrack
-   (/analytics.js). action = sms (tapped on mobile) | open (desktop panel opened)
-   | copy (number copied). */
+     client portals) don't load this script. */
 
 (function () {
   var NUMBER_DISPLAY = '+1 (734) 360-7299';
@@ -34,12 +30,6 @@
     var ua = navigator.userAgent || '';
     if (/Android|iPhone|iPad|iPod|Mobile/i.test(ua)) return true;
     return window.matchMedia && window.matchMedia('(pointer: coarse)').matches && window.matchMedia('(max-width: 900px)').matches;
-  }
-
-  function track(location, action) {
-    try {
-      if (window.ctTrack) window.ctTrack('text_click', { page_path: window.location.pathname, location: location || 'unknown', action: action });
-    } catch (e) { /* never break the page */ }
   }
 
   function bodyFor(el) {
@@ -120,7 +110,6 @@
       btn.textContent = 'Copied ✓';
       setTimeout(function () { btn.textContent = old; }, 1800);
     };
-    track(location, 'copy');
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(NUMBER_DISPLAY).then(done, function () { fallbackCopy(); done(); });
     } else { fallbackCopy(); done(); }
@@ -175,7 +164,6 @@
     document.body.appendChild(overlay);
     renderQr(qr, body);
     close.focus();
-    track(location, 'open');
   }
   function closePanel() {
     var o = document.querySelector('[data-ct-tx-overlay]');
@@ -195,7 +183,6 @@
     if (isMobile()) {
       if (t.tagName === 'A') t.setAttribute('href', smsHref(body));
       else { e.preventDefault(); window.location.href = smsHref(body); }
-      track(location, 'sms');
       return;
     }
     e.preventDefault();

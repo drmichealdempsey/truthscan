@@ -1,7 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script src="/analytics.js"></script>
 <script src="/site-config.js"></script><!-- front-end settings, incl. the Formspree form ID -->
 <script src="/textus.js" defer></script><!-- shared "Text us" component: number and message are set in /textus.js -->
 <script type="application/ld+json">
@@ -21,7 +20,7 @@
   },
   "description": "Confidential relationship checks, scam tracing and investigations using public data only. No hacking, no account access."
 }
-</script><!-- GA4 (ID set in /analytics.js). Google Ads tag: see the marked spot in /analytics.js -->
+</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>CheatTrace | Cheating Partner Checks, Scam Tracing and Confidential Investigations</title>
@@ -1138,8 +1137,6 @@ form.addEventListener('submit', async e => {
       headers: { Accept: 'application/json' }
     });
     if (r.ok) {
-      /* GA4 lead event (Google Ads conversion: add in /analytics.js) */
-      if (window.ctTrack) window.ctTrack('contact_form_lead', { service: form.elements.service ? form.elements.service.value || 'not_selected' : 'not_selected' });
       form.style.display = 'none'; ok.style.display = 'block';
     }
     else alert('Something went wrong. Please try again.');
@@ -1663,10 +1660,7 @@ RULES:
         try {
           const lead = JSON.parse(leadMatch[1]);
           console.log('Parsed lead object before submission:', lead);
-          const delivered = await submitLead(lead, history);
-          /* GA4 lead event, only once the lead actually reached Formspree
-             (Google Ads conversion: add in /analytics.js) */
-          if (delivered && window.ctTrack) window.ctTrack('vera_lead');
+          await submitLead(lead, history);
           showLeadCard(lead);
           // Redirect to the thank-you page after a short delay so the user
           // can read the final VERA confirmation message first.
@@ -1768,7 +1762,6 @@ RULES:
         return;
       }
       leadSent = true;
-      if (window.ctTrack) window.ctTrack('vera_lead');
       form.remove();
       showLeadCard(lead);
       setTimeout(() => { window.location.href = '/thanks.html'; }, 2500);

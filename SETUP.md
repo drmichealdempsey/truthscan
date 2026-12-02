@@ -5,7 +5,7 @@ Profile Check is a **request form**, not an automatic scan. No photos, no userna
 1. On `/profile-check.html` the visitor gives the first name, age and city/state/country of the person they want checked, then their own name, email, optional phone number, preferred contact method (Email or Text message; the phone number is required for Text message) and an optional message.
 2. If `BRAVE_SEARCH_API_KEY` is set, the server runs one public web search (first name + city + age) **before saving**. The results are for you only (admin page + email); the visitor never sees them.
 3. The request is saved in Supabase with status `lead`, and **one** email is sent to you through Formspree (form `xyewqbnp` by default, the same form as the homepage contact form) with everything: reference, client name/email/phone, preferred contact, message, the person to check, the web result count and a link straight to the case in `/admin.html`.
-4. The visitor sees "Thank you. An investigator will contact you within 24 hours." and the GA4 event `profile_check_request` is sent (see section 9).
+4. The visitor sees "Thank you. An investigator will contact you within 24 hours."
 5. You contact them, then mark the case **contacted** and later **closed** in the admin page.
 
 Online payment is **off** (`PAYMENTS_ENABLED: false` in `api/_config/settings.js`), so no price, checkout or payment text is shown anywhere. The Stripe/Paystack code is still in the repo, but the request form has no payment step any more: switching payments back on would also need a payment step added to the page, the payment section restored in `terms.html` (kept there as a comment) and the VERA Profile Check paragraph in `index.html` updated.
@@ -102,26 +102,7 @@ The same check is available as `POST /api/health` with the `x-admin-password` he
 
 If a request can't be saved, the visitor sees "We could not save your request, please try again or email admin@cheattrace.com" (never a reference number), and the real Supabase error is in Vercel → Project → Logs, searchable for `[request] NOT SAVED`. Formspree failures log `Formspree … failed: HTTP <status>` with Formspree's response.
 
-## 9. Analytics (GA4) and Google Ads
-All public pages (homepage, Profile Check, terms, thanks and every blog post) load `/analytics.js`. The GA4 Measurement ID is set in **one place**, at the top of that file: replace `G-XXXXXXXXXX` with your real ID (GA4 → Admin → Data streams → Web) and redeploy. While the placeholder is there, nothing is loaded or sent.
-
-Lead events, each sent only after a successful submit and never with names, emails or messages:
-
-| Event | When |
-|---|---|
-| `profile_check_request` | a Profile Check request is saved (param `contact_method`) |
-| `contact_form_lead` | the homepage contact form is accepted by Formspree (param `service`) |
-| `vera_lead` | a VERA chat lead reaches Formspree |
-
-| `text_click` | any "Text us" button or link is tapped, the desktop Text us panel is opened, or the number is copied (params `page_path`, `location`, `action` = `sms` / `open` / `copy`) |
-
-In GA4 → Admin → Events, mark `profile_check_request`, `contact_form_lead` and `vera_lead` as **Key events**, and `text_click` too if you want texting counted as a conversion. Note that `text_click` counts intent (the messages app opened), not a delivered text.
-
-The private pages (`/admin.html`, `/report.html`, `/client-portals/`) do not load analytics on purpose: report links carry a private token in the URL.
-
-There is no Google Ads tag on the site. When the new Google Ads account is ready, add it at the spot marked `GOOGLE ADS TAG GOES HERE` in `/analytics.js` (one `config` line plus the conversion events), or link GA4 to Google Ads and import the three key events as conversions.
-
-## 10. Texting (primary contact)
+## 9. Texting (primary contact)
 The business number **+1 (734) 360-7299** (texts only, no calls) and the default message are set in **one place**: the top of `/textus.js`. Every public page loads that script:
 - Any link with `data-textus="<location>"` becomes a Text us control. On phones it opens the messages app with "Hi CheatTrace, I'd like a confidential consultation." already typed (`sms:+17343607299?&body=...`, works on iPhone and Android). On desktop it opens a panel with the number, a copy button and a QR code that opens the same text when scanned. The QR code is generated in the browser by `/vendor/qrcode.js` (MIT), so no outside service sees the number or message.
 - `<div data-textus-card="...">` renders the full Text us card (contact section on the homepage).
@@ -131,7 +112,7 @@ The business number **+1 (734) 360-7299** (texts only, no calls) and the default
 
 If the number ever changes, update `/textus.js`, then search the site for `7343607299` and `734) 360-7299` to update the plain links and the structured data in `index.html`.
 
-## 11. Changing the Formspree form
+## 10. Changing the Formspree form
 All Formspree emails (Profile Check requests, the homepage contact form, VERA chat leads and the admin health check) go to **one** form, currently `xyewqbnp` (`https://formspree.io/f/xyewqbnp`). To switch forms:
 1. Browser side: change `FORMSPREE_FORM_ID` in `/site-config.js`.
 2. Server side: set the `FORMSPREE_FORM_ID` env var in Vercel (or change the default in `api/_config/settings.js`).
