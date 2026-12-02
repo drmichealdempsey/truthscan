@@ -1,5 +1,10 @@
 # keep dev-only files off the public site
 scripts
 supabase
-SETUP.md
 .env.example
+
+# docs: never served at cheattrace.com/<file>.md
+*.md
+MARKETING_PLAN.md
+SETUP.md
+README.md
