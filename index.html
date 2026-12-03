@@ -577,6 +577,8 @@ section { padding: 90px 2rem; }
 .field input::placeholder, .field textarea::placeholder { color: var(--dim); }
 .field select option { background: var(--bg2); }
 .field textarea { min-height: 120px; }
+.field-err { font-size: 12px; color: var(--red); }
+.field-err:empty { display: none; }
 
 .enc-note {
   font-family: var(--mono); font-size: 11px; color: var(--dim);
@@ -1053,7 +1055,7 @@ footer {
 
       <div>
         <div class="form-ok" id="form-ok">✓ Message received. We will be in touch within 24 hours.</div>
-        <form class="contact-form" id="contact-form" action="" method="POST"><!-- action is set from /site-config.js -->
+        <form class="contact-form" id="contact-form" action="" method="POST" novalidate><!-- action is set from /site-config.js; novalidate so the email is cleaned before it is checked -->
           <div class="field-row">
             <div class="field">
               <label for="fn">First Name</label>
@@ -1066,7 +1068,8 @@ footer {
           </div>
           <div class="field">
             <label for="em">Email Address</label>
-            <input type="email" id="em" name="email" placeholder="your@email.com" required>
+            <input type="email" id="em" name="email" placeholder="your@email.com" required aria-describedby="em-err">
+            <div class="field-err" id="em-err" role="alert"></div>
           </div>
           <div class="field">
             <label for="svc">What Do You Need Help With?</label>
@@ -1129,11 +1132,22 @@ document.querySelectorAll('a[href^="#"]').forEach(a =>
 const form = document.getElementById('contact-form');
 const ok   = document.getElementById('form-ok');
 form.action = window.CT_CONFIG_formspreeUrl();   /* Formspree form ID lives in /site-config.js */
+const emIn  = document.getElementById('em');
+const emErr = document.getElementById('em-err');
+emIn.addEventListener('input', () => { emErr.textContent = ''; });
 form.addEventListener('submit', async e => {
   e.preventDefault();
+  /* clean the email (stray ; , spaces, quotes) and check it before anything is sent */
+  const email = window.CT_cleanEmail(emIn.value);
+  emIn.value = email;
+  if (!window.CT_isEmail(email)) { emErr.textContent = 'Please enter a valid email'; emIn.focus(); return; }
+  emErr.textContent = '';
+  if (!form.reportValidity()) return;          /* other required fields */
+  const fd = new FormData(form);
+  fd.set('email', email);                      /* valid, so Formspree can use it as the reply-to */
   try {
     const r = await fetch(form.action, {
-      method: 'POST', body: new FormData(form),
+      method: 'POST', body: fd,
       headers: { Accept: 'application/json' }
     });
     if (r.ok) {
@@ -1741,17 +1755,22 @@ RULES:
       '<div>Leave your details · an investigator will contact you confidentially</div>' +
       '<input name="name" type="text" placeholder="Your name" autocomplete="name" maxlength="100" required>' +
       '<input name="email" type="email" placeholder="Your email" autocomplete="email" maxlength="200" required>' +
+      '<div class="vera-lead-err vera-email-err" role="alert"></div>' +
       '<button type="submit">Send to an investigator</button>' +
       '<div class="vera-lead-err" role="alert"></div>';
-    const errEl = form.querySelector('.vera-lead-err');
+    const errEl = form.querySelector('.vera-lead-err:not(.vera-email-err)');
+    const emailErrEl = form.querySelector('.vera-email-err');
+    form.elements.email.addEventListener('input', () => { emailErrEl.textContent = ''; });
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       if (leadSent) return;
       const name = form.elements.name.value.trim();
-      const email = form.elements.email.value.trim();
+      /* clean stray ; , spaces and quotes, then check it before submitting */
+      const email = window.CT_cleanEmail(form.elements.email.value);
+      form.elements.email.value = email;
       if (!name) { errEl.textContent = 'Please enter your name.'; return; }
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { errEl.textContent = 'Please enter a valid email address.'; return; }
-      errEl.textContent = '';
+      if (!window.CT_isEmail(email)) { emailErrEl.textContent = 'Please enter a valid email'; form.elements.email.focus(); return; }
+      errEl.textContent = ''; emailErrEl.textContent = '';
       const btn = form.querySelector('button');
       btn.disabled = true; btn.textContent = 'Sending…';
       const lead = { name, email, country: '', summary: 'Left details via the VERA offline form (AI chat unavailable).' };
@@ -1801,10 +1820,16 @@ RULES:
       .map(m => `[${m.role.toUpperCase()}]: ${m.content.replace(/VERA_LEAD_COLLECTED::\{.*?\}/s,'').replace(/VERA_(TEXT_US|PROFILE_CHECK)/g,'').trim()}`)
       .join('\n\n');
 
+    /* Formspree uses "email" as the reply-to and rejects the whole submission (no
+       notification) when it isn't a valid address. The chat-collected email has no
+       field to correct, so an invalid one is still delivered, as plain text. */
+    const email = window.CT_cleanEmail(lead.email);
+    lead.email = email;
     const fd = new FormData();
     fd.append('_subject',  `CheatTrace VERA Lead — ${lead.name}`);
     fd.append('name',       lead.name);
-    fd.append('email',      lead.email);
+    if (window.CT_isEmail(email)) fd.append('email', email);
+    else fd.append('email_as_typed', email || '(none given)');
     fd.append('country',    lead.country);
     fd.append('summary',    lead.summary);
     fd.append('source',     'VERA AI Chat Widget');

@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<script src="/site-config.js"></script><!-- shared settings, incl. the email clean/check helpers -->
 <script src="/textus.js" defer></script><!-- shared "Text us" component: number and message are set in /textus.js -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -233,6 +234,8 @@ h1 .g { color: var(--green); }
   font-family: var(--mono); font-size: 12px; color: var(--red);
 }
 .err.show { display: block; }
+.field-err { font-family: var(--mono); font-size: 12px; color: var(--red); }
+.field-err:empty { display: none; }
 .field textarea { min-height: 96px; resize: vertical; font-size: 15px; line-height: 1.5; }
 
 .step-nav {
@@ -449,7 +452,8 @@ footer { background: var(--bg); border-top: 1px solid var(--border); padding: 2.
               </div>
               <div class="field">
                 <label for="l-email">Your email</label>
-                <input type="email" id="l-email" maxlength="254" autocomplete="email" placeholder="you@email.com">
+                <input type="email" id="l-email" maxlength="254" autocomplete="email" placeholder="you@email.com" aria-describedby="l-email-err">
+                <div class="field-err" id="l-email-err" role="alert"></div>
               </div>
             </div>
             <div class="field">
@@ -574,7 +578,7 @@ footer { background: var(--bg); border-top: 1px solid var(--border); padding: 2.
   const val = id => $(id).value.trim();
   const steps = [...document.querySelectorAll('.step')];
   const state = { step: 0 };
-  const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+  const FIELD_ERR = Symbol('shown under the field');   /* validateStep(): no message for the step footer */
 
   /* ── step navigation ── */
   function showStep(i) {
@@ -626,7 +630,12 @@ footer { background: var(--bg); border-top: 1px solid var(--border); padding: 2.
         break;
       case 'details':
         if (!val('l-name')) return 'Please enter your name.';
-        if (!EMAIL_RE.test(val('l-email'))) return 'Please enter a valid email address.';
+        $('l-email').value = window.CT_cleanEmail($('l-email').value);   /* strip stray ; , spaces, quotes */
+        if (!window.CT_isEmail(val('l-email'))) {
+          $('l-email-err').textContent = 'Please enter a valid email';   /* shown under the field */
+          $('l-email').focus();
+          return FIELD_ERR;
+        }
         if (contactMethod() === 'text' && !val('l-phone')) return 'Please add your phone number so we can text you.';
         if (!$('c-adult').checked || !$('c-terms').checked) return 'Please tick both boxes to continue.';
         break;
@@ -636,13 +645,15 @@ footer { background: var(--bg); border-top: 1px solid var(--border); padding: 2.
 
   $('pc-form').addEventListener('submit', e => {
     e.preventDefault();
+    $('l-email-err').textContent = '';
     const msg = validateStep();
+    if (msg === FIELD_ERR) return;               /* error already shown under its field */
     if (msg) return setErr(msg);
     if (state.step < steps.length - 1) showStep(state.step + 1);
     else send();
   });
   $('back-btn').addEventListener('click', () => { if (state.step > 0) showStep(state.step - 1); });
-  $('pc-form').addEventListener('input', () => setErr(''));
+  $('pc-form').addEventListener('input', e => { setErr(''); if (e.target.id === 'l-email') $('l-email-err').textContent = ''; });
 
   /* ── send the request ── */
   async function send() {

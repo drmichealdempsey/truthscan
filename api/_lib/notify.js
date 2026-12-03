@@ -9,6 +9,12 @@ import { webSummary } from './websearch.js';
 
 const METHOD_LABELS = { email: 'Email', text: 'Text message' };
 
+/* same rules as the browser (site-config.js) and api/request.js */
+export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+export function cleanEmail(raw) {
+  return String(raw ?? '').trim().replace(/^mailto:/i, '').replace(/[\s;,"'`<>]/g, '');
+}
+
 function personSearched(s = {}) {
   return [s.first_name, s.age && `age ${s.age}`, [s.city, s.region, s.country].filter(Boolean).join(', ')].filter(Boolean).join(', ');
 }
@@ -25,7 +31,9 @@ export function leadFields(row, lead) {
     formId: formspreeFormId(),
     body: {
       _subject: `New Profile Check request ${row.id} (${METHOD_LABELS[lead.contact_method] || lead.contact_method})`,
-      email: lead.email,                        /* Formspree uses this as the reply-to */
+      /* Formspree uses "email" as the reply-to and rejects the whole submission
+         (no notification) if it isn't valid, so it is only sent when it is */
+      ...(EMAIL_RE.test(lead.email || '') ? { email: lead.email } : {}),
       source: 'Profile Check request',
       case_id: row.id,
       client_name: lead.name,

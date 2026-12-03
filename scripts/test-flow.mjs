@@ -142,6 +142,23 @@ await step('old fields (usernames, photo) are ignored, never stored', async () =
   db.profile_check_cases.length = 0; formspree.length = 0; emails.length = 0; braveCalls.length = 0;
 });
 
+await step('email typos (spaces, ; , quotes) are cleaned; Formspree reply-to only when valid', async () => {
+  const r = await send({ ...valid, email: ' "Sam@Example.com"; ' }, '10.0.1.3');
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  const row = db.profile_check_cases.find(x => x.id === r.body.case_id);
+  assert.equal(row.client_email, 'sam@example.com');
+  assert.equal(formspree.at(-1).body.email, 'sam@example.com', 'cleaned email is the reply-to');
+
+  const { leadFields } = await import('../api/_lib/notify.js');
+  const f = leadFields({ id: 'PC-TEST0001', subject: {}, scan: {} }, { name: 'X', email: 'not-an-email', contact_method: 'email' });
+  assert.ok(!('email' in f.body), 'no reply-to field for an invalid email, so Formspree still sends');
+  assert.equal(f.body.client_email, 'not-an-email', 'what was typed is still in the email');
+
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(html, /if \(window\.CT_isEmail\(email\)\) fd\.append\('email', email\);\s*else fd\.append\('email_as_typed'/, 'VERA lead: reply-to only when valid');
+  db.profile_check_cases.length = 0; formspree.length = 0; emails.length = 0; braveCalls.length = 0;
+});
+
 /* ── the request ── */
 let R;
 await step('request is saved as a lead with everything, web search included', async () => {

@@ -13,7 +13,7 @@ import { newCaseId, randomToken, sha256Hex } from './_lib/crypto.js';
 import { dbInsert, dbUpdate, enc } from './_lib/supabase.js';
 import { isLimited, recordHit } from './_lib/ratelimit.js';
 import { webSearch, webSummary } from './_lib/websearch.js';
-import { notifyLead } from './_lib/notify.js';
+import { notifyLead, EMAIL_RE, cleanEmail } from './_lib/notify.js';
 import { sendEmail, leadEmail } from './_lib/email.js';
 import { SETTINGS } from './_config/settings.js';
 
@@ -93,7 +93,6 @@ export const POST = handle(async (req) => {
 const NAME_RE   = /^[\p{L}][\p{L}' .-]{0,39}$/u;
 const CLIENT_RE = /^[\p{L}][\p{L}' .-]{0,79}$/u;
 const PLACE_RE  = /^[\p{L}\p{N}][\p{L}\p{N}' .,()-]{0,59}$/u;
-const EMAIL_RE  = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const PHONE_RE  = /^\+?[0-9 ()\-.]{6,24}$/;
 const METHODS   = ['email', 'text'];   /* text = text message (SMS) */
 
@@ -115,7 +114,7 @@ function validate(b) {
 
   const name = str(b.name, 80);
   if (!CLIENT_RE.test(name)) throw new HttpError('Please enter your name.');
-  const email = str(b.email, 254).toLowerCase();
+  const email = cleanEmail(str(b.email, 254)).toLowerCase();   /* strip stray ; , spaces, quotes */
   if (!EMAIL_RE.test(email)) throw new HttpError('Please enter a valid email address.');
   const phone = str(b.phone, 24);
   if (phone && !PHONE_RE.test(phone)) throw new HttpError('Please enter a valid phone number, with country code.');
